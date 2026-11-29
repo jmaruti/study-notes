@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily JavaScript lesson - #4: Prototypes and the prototype chain; how class desugars</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 48px; }
+  h1, h2, h3 { color: #0b3d6b; }
+  h1 { font-size: 1.6em; line-height: 1.3; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+  .card h2 { margin-top: 0; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  :not(pre) > code { background: #f3f5f7; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  .label { font-weight: 600; margin-bottom: 4px; }
+  .gap { height: 360px; text-align: center; color: #8b949e; padding-top: 150px; box-sizing: border-box; }
+  .meta { color: #57606a; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20JavaScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily JavaScript lesson</a></p>
+<h1>Claude: Daily JavaScript lesson - #4: Prototypes and the prototype chain; how class desugars</h1>
+<p class="meta">2026-11-28 · Verified on Node.js v22.15.0</p>
+
+<div class="card">
+<h2>Goal</h2>
+<p>By the end you can draw the prototype chain behind any <code>class ... extends</code> hierarchy and explain why a method call finds the code it does.</p>
+</div>
+
+<div class="card">
+<h2>Explanation</h2>
+<p>Every object has a hidden link, <code>[[Prototype]]</code>, to another object (or <code>null</code>). When you read a property that the object does not own, the engine follows that link, then the next one, until it finds the property or hits <code>null</code>. Writes, by contrast, always land on the object itself unless a setter is found up the chain.</p>
+<p><code>class</code> is mostly a nicer syntax over this: the class is a constructor function, its methods live on <code>Class.prototype</code> (shared by all instances, not copied), and <code>extends</code> links two chains at once: <code>Child.prototype → Parent.prototype</code> for instance methods and <code>Child → Parent</code> for static ones. What class adds on top: the body is always strict, it throws if called without <code>new</code>, methods are non-enumerable, and <code>super</code> works.</p>
+<table>
+<tr><th>Expression</th><th>Points to</th></tr>
+<tr><td><code>Object.getPrototypeOf(opp)</code></td><td><code>Opportunity.prototype</code></td></tr>
+<tr><td><code>Object.getPrototypeOf(Opportunity.prototype)</code></td><td><code>Record.prototype</code></td></tr>
+<tr><td><code>Object.getPrototypeOf(Record.prototype)</code></td><td><code>Object.prototype</code>, then <code>null</code></td></tr>
+<tr><td><code>Object.getPrototypeOf(Opportunity)</code></td><td><code>Record</code> (static inheritance)</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>Example</h2>
+<pre><code>'use strict';
+// "Old school": constructor function + methods on its prototype
+function RecordOld(id) { this.id = id; }
+RecordOld.prototype.label = function () { return `Record ${this.id}`; };
+
+// The class version builds the same shape
+class Record {
+  constructor(id) { this.id = id; }
+  label() { return `Record ${this.id}`; }
+}
+class Opportunity extends Record {
+  label() { return `Opp/${super.label()}`; }  // super = Record.prototype lookup
+}
+
+const opp = new Opportunity('006A');
+console.log(opp.label());
+console.log(Object.hasOwn(opp, 'label'));                        // methods are not copied onto instances
+console.log(Object.getPrototypeOf(opp) === Opportunity.prototype);
+console.log(Object.getPrototypeOf(Opportunity.prototype) === Record.prototype);
+console.log(Object.getPrototypeOf(Opportunity) === Record);      // statics are inherited too
+console.log(typeof Record, typeof RecordOld);                    // a class is a function
+
+Record.prototype.label = function () { return `patched ${this.id}`; };
+console.log(opp.label());                                        // lookup is live, at call time
+
+const plain = Object.create(null);                               // no prototype at all
+console.log('toString' in plain, 'toString' in {});</code></pre>
+<p class="label">Expected output</p>
+<pre><code>Opp/Record 006A
+false
+true
+true
+true
+function function
+Opp/patched 006A
+false true</code></pre>
+<p class="meta">Note the patched line: <code>opp</code> was created before the patch, yet it sees the new method, because methods are looked up through the chain on every call.</p>
+</div>
+
+<div class="card">
+<h2>Exercise</h2>
+<p>Write <code>chain(obj)</code> that walks the prototype chain of <code>obj</code> (not including <code>obj</code> itself) and returns the constructor names joined by <code>" -&gt; "</code>. For a prototype that has no <code>constructor</code>, use <code>"(null-proto)"</code>. Test it with:</p>
+<pre><code>class Base {}
+class LambdaHandler extends Base {}
+console.log(chain(new LambdaHandler()));
+console.log(chain([]));
+console.log(chain(Object.create(Object.create(null))));</code></pre>
+<p><strong>Expected outcome:</strong></p>
+<pre><code>LambdaHandler -&gt; Base -&gt; Object
+Array -&gt; Object
+(null-proto)</code></pre>
+</div>
+
+<div class="card">
+<h2>Watch out</h2>
+<p>Not every object inherits from <code>Object.prototype</code>. Node's <code>querystring.parse()</code> returns null-prototype objects, and so do many libraries that build lookup maps with <code>Object.create(null)</code> to avoid prototype-pollution bugs. On those, <code>obj.hasOwnProperty('id')</code> throws <code>TypeError: obj.hasOwnProperty is not a function</code>, which can crash a Lambda handler on a perfectly valid request. Use <code>Object.hasOwn(obj, 'id')</code> instead: it works on every object and is not fooled by a payload that contains its own <code>"hasOwnProperty"</code> key.</p>
+</div>
+
+<div class="card">
+<h2>Tomorrow</h2>
+<p>#5: Classes in depth: private fields (<code>#</code>), static blocks, getters/setters, and inheritance.</p>
+</div>
+
+<div class="gap">· · · scroll down for the solution · · ·</div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>'use strict';
+function chain(obj) {
+  const names = [];
+  for (let p = Object.getPrototypeOf(obj); p !== null; p = Object.getPrototypeOf(p)) {
+    names.push(p.constructor?.name ?? '(null-proto)');
+  }
+  return names.join(' -&gt; ');
+}
+class Base {}
+class LambdaHandler extends Base {}
+console.log(chain(new LambdaHandler())); // LambdaHandler -&gt; Base -&gt; Object
+console.log(chain([]));                   // Array -&gt; Object
+console.log(chain(Object.create(Object.create(null)))); // (null-proto)</code></pre>
+<p><code>p.constructor</code> is itself found through the chain: <code>LambdaHandler.prototype.constructor</code> is <code>LambdaHandler</code>. The optional chaining handles the null-prototype object, which has no <code>constructor</code> to find. Use <code>Object.getPrototypeOf</code> rather than the legacy <code>__proto__</code> accessor, which is missing on null-prototype objects.</p>
+</div>
+</div>
+</body>
+</html>

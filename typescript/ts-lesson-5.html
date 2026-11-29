@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #5: Object types: interfaces vs type aliases, optional and readonly properties</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Claude: Daily TypeScript lesson - #5: Object types: interfaces vs type aliases, optional and readonly properties</h1>
+
+<h2>Goal</h2>
+<p>By the end you can pick between <code>interface</code> and <code>type</code> for an object shape, and use <code>?</code> and <code>readonly</code> to model API payloads such as Salesforce records accurately.</p>
+
+<h2>Explanation</h2>
+<p>For plain object shapes, <code>interface</code> and <code>type</code> are nearly interchangeable. Interfaces can be extended with <code>extends</code> and <em>reopened</em> (declaration merging, which is how libraries let you augment their types). Type aliases can name anything: unions, tuples, function types, mapped types. You combine aliases with <code>&amp;</code> (intersection).</p>
+<p>A practical rule: use <code>interface</code> for public object contracts (props, payloads, service DTOs) and <code>type</code> for unions and computed types. Pick one convention per codebase and stay consistent.</p>
+<p><code>Name?: string</code> means the key may be absent, so reading it gives <code>string | undefined</code> and strict mode makes you handle that. <code>readonly Id: string</code> blocks reassignment at compile time. <code>Readonly&lt;T&gt;</code> applies that to every property, which works well on function parameters.</p>
+
+<h2>Example</h2>
+<pre><code>// interface: a named object shape; can be extended and merged.
+interface SObjectRecord {
+  readonly Id: string;          // readonly: can't be reassigned after creation
+  Name: string;
+  LastModifiedDate?: string;    // optional: may be missing; reads as string | undefined
+}
+
+interface Account extends SObjectRecord {
+  Industry?: string;
+  readonly OwnerId: string;
+}
+
+// type alias: names ANY type, including unions an interface can't express.
+type SyncStatus = "pending" | "synced" | "failed";
+type SyncedAccount = Account &amp; { status: SyncStatus }; // intersection instead of extends
+
+function describe(acct: Readonly&lt;SyncedAccount&gt;): string {
+  // acct.Id = "x";        // error: Cannot assign to 'Id' because it is a read-only property
+  // acct.status = "failed"; // error: Readonly&lt;&gt; made every property read-only
+  const industry = acct.Industry ?? "Unknown"; // optional =&gt; must handle undefined
+  return `${acct.Name} (${industry}) is ${acct.status}`;
+}
+
+const acme: SyncedAccount = { Id: "001A", Name: "Acme", OwnerId: "005X", status: "synced" };
+acme.status = "pending"; // fine: not readonly on the mutable type
+console.log(describe(acme)); // Acme (Unknown) is pending</code></pre>
+<p>Checked with <code>npx tsc --strict --noUncheckedIndexedAccess --noEmit</code> (TypeScript 7.0.2) and run with Node. I checked the commented-out lines separately, and they give the errors shown.</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>Model an opportunity change event:</p>
+<ol>
+<li>Write <code>interface OpportunityEvent</code> with <code>readonly opportunityId: string</code>, <code>stage: string</code>, <code>createdDate: string</code> and an optional <code>closeDate</code>.</li>
+<li>Write <code>interface ClosedWonEvent extends OpportunityEvent</code> that narrows <code>stage</code> to <code>"Closed Won"</code> and makes <code>closeDate</code> required.</li>
+<li>Write <code>daysToClose(e: ClosedWonEvent): number</code> with <em>no</em> undefined check on <code>closeDate</code>.</li>
+<li>Try reassigning <code>opportunityId</code>, and try passing a plain <code>OpportunityEvent</code> to <code>daysToClose</code>.</li>
+</ol>
+<p>Expected outcome: created 2026-10-01 and closed 2026-11-15 prints <code>45</code>. The reassignment fails with <code>TS2540</code>. Passing the base event fails with <code>TS2345</code>.</p>
+
+<h2>Watch out</h2>
+<p>An optional property and a property typed <code>string | undefined</code> are not the same thing. By default, TypeScript lets you write <code>{ phone: undefined }</code> to a <code>phone?: string</code> property. That matters when you spread a patch object over a record (<code>{ ...acct, ...patch }</code>), because an explicit <code>undefined</code> silently wipes out the existing value. Turn on <code>exactOptionalPropertyTypes</code> to separate "key missing" from "key set to undefined". With it on, <code>{ phone: undefined }</code> fails with <code>TS2375</code> unless you declare <code>phone?: string | undefined</code>.</p>
+
+<h2>Tomorrow</h2>
+<p>#6: Union types and narrowing (<code>typeof</code>, <code>in</code>, equality).</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>interface OpportunityEvent {
+  readonly opportunityId: string;
+  stage: string;
+  createdDate: string;
+  closeDate?: string;
+}
+
+// An extending interface may make an optional property required.
+interface ClosedWonEvent extends OpportunityEvent {
+  stage: "Closed Won";
+  closeDate: string;
+}
+
+function daysToClose(e: ClosedWonEvent): number {
+  const ms = Date.parse(e.closeDate) - Date.parse(e.createdDate); // no undefined check needed
+  return Math.round(ms / 86_400_000);
+}
+
+const won: ClosedWonEvent = {
+  opportunityId: "006A",
+  stage: "Closed Won",
+  createdDate: "2026-10-01",
+  closeDate: "2026-11-15",
+};
+// won.opportunityId = "006B"; // error TS2540: read-only property
+console.log(daysToClose(won)); // 45
+
+const openOpp: OpportunityEvent = { opportunityId: "006B", stage: "Prospecting", createdDate: "2026-11-01" };
+// daysToClose(openOpp); // error TS2345: OpportunityEvent is not assignable to ClosedWonEvent
+console.log(openOpp.closeDate ?? "not closed");</code></pre>
+<p>An extending interface may narrow a property to a subtype: <code>string</code> becomes the literal <code>"Closed Won"</code>, and optional becomes required. Inside <code>daysToClose</code>, <code>closeDate</code> is therefore plain <code>string</code>. The <code>TS2345</code> message reports the first mismatch it finds (<code>stage</code>: <code>string</code> is not <code>"Closed Won"</code>), but <code>closeDate</code> would fail too. The variable is named <code>openOpp</code> rather than <code>open</code> because <code>open</code> clashes with the DOM's global <code>window.open</code> in a script file.</p>
+</div>
+</div>
+</body>
+</html>

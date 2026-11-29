@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily JavaScript lesson - #3: this binding rules: default, implicit, explicit (call/apply/bind), arrow functions</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 48px; }
+  h1, h2, h3 { color: #0b3d6b; }
+  h1 { font-size: 1.6em; line-height: 1.3; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+  .card h2 { margin-top: 0; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  :not(pre) > code { background: #f3f5f7; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  .label { font-weight: 600; margin-bottom: 4px; }
+  .gap { height: 360px; text-align: center; color: #8b949e; padding-top: 150px; box-sizing: border-box; }
+  .meta { color: #57606a; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20JavaScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily JavaScript lesson</a></p>
+<h1>Claude: Daily JavaScript lesson - #3: this binding rules: default, implicit, explicit (call/apply/bind), arrow functions</h1>
+<p class="meta">2026-11-27 · Verified on Node.js v22.15.0</p>
+
+<div class="card">
+<h2>Goal</h2>
+<p>By the end you can look at any call site and say what <code>this</code> will be, and pick the right fix when a method loses it.</p>
+</div>
+
+<div class="card">
+<h2>Explanation</h2>
+<p>For regular functions, <code>this</code> is not fixed when the function is written. It is set each time the function is <em>called</em>, based on how it is called. Unlike closures from yesterday, it has nothing to do with where the function was defined.</p>
+<table>
+<tr><th>Rule (highest priority first)</th><th>Call shape</th><th><code>this</code> is</th></tr>
+<tr><td><code>new</code></td><td><code>new Fn()</code></td><td>the newly created object</td></tr>
+<tr><td>Explicit</td><td><code>fn.call(x)</code>, <code>fn.apply(x)</code>, <code>fn.bind(x)()</code></td><td><code>x</code> (a <code>bind</code> is permanent)</td></tr>
+<tr><td>Implicit</td><td><code>obj.fn()</code></td><td><code>obj</code></td></tr>
+<tr><td>Default</td><td><code>fn()</code></td><td><code>undefined</code> in strict code (<code>globalThis</code> in sloppy scripts)</td></tr>
+</table>
+<p>Arrow functions sit outside this table: they have no <code>this</code> of their own and use the <code>this</code> of the surrounding scope, the same way they would read any outer variable. <code>call</code>, <code>apply</code> and <code>bind</code> cannot change it. ES modules, class bodies and LWC components are always strict, so a lost <code>this</code> shows up as <code>undefined</code> and usually a <code>TypeError</code>.</p>
+</div>
+
+<div class="card">
+<h2>Example</h2>
+<pre><code>'use strict'; // ES modules, classes and LWC code are always strict
+class CaseService {
+  constructor(name) { this.name = name; }
+  describe() { return `service=${this?.name}`; }   // `this` decided by the call site
+  namesLater() { return ['a', 'b'].map((x) =&gt; `${this.name}:${x}`); } // arrow inherits `this`
+}
+
+const svc = new CaseService('cases');
+console.log(svc.describe());                       // implicit: obj.method()
+
+const detached = svc.describe;                     // pulled off the object
+console.log(detached());                           // default: undefined in strict mode
+
+console.log(detached.call({ name: 'leads' }));     // explicit: call/apply set `this`
+const bound = svc.describe.bind(svc);
+console.log(bound.call({ name: 'ignored' }));      // bind is permanent; call cannot override
+
+console.log(svc.namesLater());                     // arrow uses namesLater's `this`
+const arrow = () =&gt; this;
+console.log(arrow.call(svc) === module.exports);   // arrows ignore call/apply/bind
+
+function Account(name) { this.name = name; }
+const BoundAccount = Account.bind({ name: 'nope' });
+console.log(new BoundAccount('Acme').name);        // `new` beats bind</code></pre>
+<p class="label">Expected output</p>
+<pre><code>service=cases
+service=undefined
+service=leads
+service=cases
+[ 'cases:a', 'cases:b' ]
+true
+Acme</code></pre>
+<p class="meta">Save as <code>example.js</code> (CommonJS). At the top level of a CommonJS file <code>this</code> is <code>module.exports</code>; in an ES module it would be <code>undefined</code>.</p>
+</div>
+
+<div class="card">
+<h2>Exercise</h2>
+<p>This counter breaks as soon as its method is used as a callback:</p>
+<pre><code>'use strict';
+class RetryCounter {
+  attempts = 0;
+  increment() { this.attempts++; return this.attempts; }
+}
+const c = new RetryCounter();
+const { increment } = c;        // detached, like passing it as a callback
+increment();                    // TypeError: Cannot read properties of undefined
+setTimeout(increment, 0);
+setTimeout(() =&gt; console.log(c.attempts), 10);</code></pre>
+<p>Change only the class (not the last five lines) so the detached <code>increment</code> always updates <code>c</code>.</p>
+<p><strong>Expected outcome:</strong> no error, and the script prints <code>2</code>.</p>
+</div>
+
+<div class="card">
+<h2>Watch out</h2>
+<p><strong>LWC:</strong> template handlers like <code>onclick={handleClick}</code> are bound to the component for you, but listeners you add in JavaScript are not. <code>window.addEventListener('resize', this.handleResize)</code> in <code>connectedCallback</code> runs with the wrong <code>this</code>. The obvious fix, <code>this.handleResize.bind(this)</code>, creates a <em>new</em> function each time, so the later <code>removeEventListener</code> in <code>disconnectedCallback</code> silently removes nothing and the listener leaks. Store the bound function once (or use a class-field arrow) and pass that same reference to both calls.</p>
+<p><strong>Node:</strong> a lost <code>this</code> is not always <code>undefined</code>. Node calls <code>setTimeout</code> callbacks with <code>this</code> set to the <code>Timeout</code> object, so a detached method passed to a timer does not throw; <code>this.attempts++</code> just writes <code>NaN</code> onto the timer and your object never changes. The same quiet bug appears with <code>promise.then(client.send)</code>: pass <code>(x) =&gt; client.send(x)</code> instead.</p>
+</div>
+
+<div class="card">
+<h2>Tomorrow</h2>
+<p>#4: Prototypes and the prototype chain, and how <code>class</code> desugars.</p>
+</div>
+
+<div class="gap">· · · scroll down for the solution · · ·</div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>'use strict';
+class RetryCounter {
+  attempts = 0;
+  // Class-field arrow: created per instance, `this` is locked to that instance
+  increment = () =&gt; { this.attempts++; return this.attempts; };
+}
+
+const c = new RetryCounter();
+const { increment } = c;
+increment();
+setTimeout(increment, 0);
+setTimeout(() =&gt; console.log(c.attempts), 10); // 2</code></pre>
+<p>Equivalent alternative: keep the prototype method and add <code>constructor() { this.increment = this.increment.bind(this); }</code>. Both give each instance its own function (a little more memory per instance), which is the price of a <code>this</code> that cannot be lost. Keep normal prototype methods for anything that is never handed out as a callback.</p>
+</div>
+</div>
+</body>
+</html>

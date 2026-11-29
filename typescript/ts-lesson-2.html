@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #2: Type annotations vs inference</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Claude: Daily TypeScript lesson - #2: Type annotations vs inference</h1>
+
+<h2>Goal</h2>
+<p>By the end you can decide, line by line, whether a type annotation earns its place or whether TypeScript's inference already does the job better.</p>
+
+<h2>Explanation</h2>
+<p>TypeScript infers types from initializers, return expressions and context (for example, a callback passed to <code>.map</code> gets its parameter type from the array). Annotating what is already inferred adds noise and can even widen a type you'd rather keep precise.</p>
+<p>The rule of thumb: <strong>annotate boundaries, infer internals</strong>. Function parameters must be annotated (there's nothing to infer from), and exported functions benefit from an explicit return type, because it becomes a contract: a mistake is reported inside the function instead of at some distant caller.</p>
+<p>Also annotate when inference has nothing to go on: empty arrays/objects, variables declared before they're assigned, and values coming from <code>JSON.parse</code> or an untyped event (which arrive as <code>any</code> &mdash; annotate them as <code>unknown</code> and validate).</p>
+<p>Leave locals, loop variables and callback parameters alone; hovering in your editor shows what TS inferred.</p>
+
+<h2>Example</h2>
+<pre><code>// Annotate the boundary: the exported function's params and return type.
+interface Opportunity {
+  id: string;
+  stage: "Prospecting" | "Closed Won" | "Closed Lost";
+  amount: number;
+}
+
+export function summarize(opps: readonly Opportunity[]): { won: number; total: number } {
+  // Inferred: number. No annotation needed on locals with initializers.
+  let won = 0;
+  // Inferred: number (reduce's accumulator type comes from the seed 0).
+  const total = opps.reduce((sum, o) =&gt; sum + o.amount, 0);
+  for (const o of opps) {
+    // `o` is inferred as Opportunity from the array type.
+    if (o.stage === "Closed Won") won += o.amount;
+  }
+  return { won, total };
+}
+
+// Empty collections need an annotation, or TS can't know the element type.
+const ids: string[] = [];
+ids.push("006xx0000001");
+
+// Contextual typing: the callback's `id` is inferred as string.
+const upper = ids.map((id) =&gt; id.toUpperCase());
+console.log(upper, summarize([{ id: "1", stage: "Closed Won", amount: 500 }]));</code></pre>
+<p>Verified with <code>npx tsc --strict --noEmit</code> (TypeScript 7.0.2).</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>Save this as <code>lead.ts</code> (in a folder with no tsconfig.json) and run <code>npx tsc --strict --noEmit lead.ts</code>:</p>
+<pre><code>interface LeadPayload {
+  email: string;
+  score: number;
+}
+
+// Maps a Salesforce-style Lead row to our API payload.
+function toLead(row: { Email: string; Score__c: number }) {
+  return { email: row.Email.toLowerCase(), scor: row.Score__c };
+}
+
+const lead = toLead({ Email: "A@B.com", Score__c: 42 });
+console.log(lead.score.toFixed(0));</code></pre>
+<ol>
+<li>Note where the error is reported: on the <em>caller</em> line (<code>TS2551: Property 'score' does not exist...</code>), not where the bug is.</li>
+<li>Add a return type annotation to <code>toLead</code> and recompile. Where does the error move, and what does the message say?</li>
+<li>Fix the bug so it compiles cleanly.</li>
+</ol>
+<p>Expected outcome: after step 2 the error points at the object literal inside <code>toLead</code> (<code>TS2561 ... did you mean to write 'score'?</code>); after step 3, zero errors and it prints <code>42</code>.</p>
+
+<h2>Watch out</h2>
+<p>An annotation can make a type <em>worse</em>. <code>const stage: string = "Closed Won"</code> throws away the literal type <code>"Closed Won"</code> that inference would have kept, so it no longer fits a <code>stage: "Prospecting" | "Closed Won" | "Closed Lost"</code> field. Likewise <code>const cfg: Record&lt;string, string&gt; = {...}</code> forgets which keys actually exist. If the inferred type is more precise than what you'd write, don't annotate (lesson #18, <code>satisfies</code>, gives you checking without widening).</p>
+
+<h2>Tomorrow</h2>
+<p>#3: Primitive types, literal types, and <code>as const</code>.</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>interface LeadPayload {
+  email: string;
+  score: number;
+}
+
+// Return type annotated: a typo in the object literal is now flagged right here.
+function toLead(row: { Email: string; Score__c: number }): LeadPayload {
+  return { email: row.Email.toLowerCase(), score: row.Score__c };
+}
+
+const lead = toLead({ Email: "A@B.com", Score__c: 42 });
+console.log(lead.score.toFixed(0)); // "42"</code></pre>
+<p>Without the return annotation, TS happily inferred <code>{ email: string; scor: number }</code> and only the caller noticed. With <code>: LeadPayload</code>, the function's own contract is checked, and excess-property checking catches the typo at its source. In a real codebase with many callers (or a Lambda whose output nobody in-repo consumes), that difference is the whole point.</p>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily bash scripting lesson - #3: Arguments: $1, $@, $#, and shift</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20bash%20scripting%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily bash scripting lesson</a></p>
+<div class="card">
+<h1>Claude: Daily bash scripting lesson - #3: Arguments: $1, $@, $#, and shift</h1>
+
+<h2>Goal</h2>
+<p>By the end you can pass information into a script from the command line and read it inside the script.</p>
+
+<h2>Explanation</h2>
+<p>When you run <code>./<em>script.sh</em> <em>word1</em> <em>word2</em></code>, the words after the script name are its <em>arguments</em>. Inside the script, <code>$1</code> holds the first one, <code>$2</code> the second, and so on, while <code>$#</code> tells you how many there are. <code>"$@"</code> (with the double quotes) expands to all of the arguments, each kept as its own separate word, which is exactly what you want in a <code>for</code> loop. <code>shift</code> throws away <code>$1</code> and slides everything down one place, so the old <code>$2</code> becomes the new <code>$1</code>. Wrap a multi-word argument in quotes on the command line (like <code>"Grace Hopper"</code>) so the script gets it as a single argument.</p>
+
+<h2>Example</h2>
+<p>Save this as <code>args.sh</code>, run <code>chmod +x args.sh</code>, then <code>./args.sh Hello Ada "Grace Hopper"</code>:</p>
+<pre><code>#!/usr/bin/env bash
+# args.sh - reading command-line arguments
+
+echo "Script name: $0"              # $0 is how the script was called
+echo "Number of args: $#"           # $# counts the arguments
+echo "First arg: $1"                # $1 is the first argument
+echo "Second arg: $2"               # $2 is the second, and so on
+
+for arg in "$@"; do                 # "$@" = every argument, each kept whole
+  echo "  - $arg"
+done
+
+greeting=$1                         # save the first argument
+shift                               # drop $1; $2 becomes $1, $# goes down by 1
+echo "After shift, $# left: $*"     # $* joins what's left into one string
+echo "$greeting to: $*"</code></pre>
+<p>Output:</p>
+<pre><code>Script name: ./args.sh
+Number of args: 3
+First arg: Hello
+Second arg: Ada
+  - Hello
+  - Ada
+  - Grace Hopper
+After shift, 2 left: Ada Grace Hopper
+Hello to: Ada Grace Hopper</code></pre>
+<p>Notice that <code>"Grace Hopper"</code> counted as one argument because it was quoted when you ran the script.</p>
+
+<h2>Try it</h2>
+<p>Run <code>./args.sh</code> with no arguments at all and look at what <code>$#</code> and <code>$1</code> print. Then add a line near the top: <code>if [ $# -eq 0 ]; then echo "Usage: $0 <em>greeting</em> <em>name...</em>"; exit 1; fi</code> and run it again with and without arguments. (We'll cover <code>if</code> properly tomorrow.)</p>
+
+<h2>Watch out</h2>
+<p>Always write <code>"$@"</code> with the double quotes. Unquoted <code>$@</code> splits <code>"Grace Hopper"</code> back into two words, <code>Grace</code> and <code>Hopper</code>, and your loop runs one time too many. Also, from the tenth argument on you need braces: <code>${10}</code>, because bash reads <code>$10</code> as <code>$1</code> followed by a literal <code>0</code>.</p>
+
+<h2>Tomorrow</h2>
+<p>Conditionals: <code>if</code>/<code>elif</code>/<code>else</code> and the test operators, plus the difference between <code>[ ]</code> and <code>[[ ]]</code>.</p>
+</div>
+</div>
+</body>
+</html>

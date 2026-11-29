@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily JavaScript lesson - #2: Closures: how they work and practical uses (memoization, private state)</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 48px; }
+  h1, h2, h3 { color: #0b3d6b; }
+  h1 { font-size: 1.6em; line-height: 1.3; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+  .card h2 { margin-top: 0; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  :not(pre) > code { background: #f3f5f7; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  .label { font-weight: 600; margin-bottom: 4px; }
+  .gap { height: 360px; text-align: center; color: #8b949e; padding-top: 150px; box-sizing: border-box; }
+  .meta { color: #57606a; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20JavaScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily JavaScript lesson</a></p>
+<h1>Claude: Daily JavaScript lesson - #2: Closures: how they work and practical uses (memoization, private state)</h1>
+<p class="meta">2026-11-26 · Verified on Node.js v22.15.0</p>
+
+<div class="card">
+<h2>Goal</h2>
+<p>By the end you can explain what a closure actually holds on to, and use one to build a memoizer and a run-once initializer with truly private state.</p>
+</div>
+
+<div class="card">
+<h2>Explanation</h2>
+<p>Every function object keeps a hidden reference to the scope (lexical environment) it was created in. When the function runs later, even after the outer function has returned, it looks names up through that saved scope. That pairing of function plus environment is a closure.</p>
+<p>The key detail from yesterday: a closure captures <em>bindings</em>, not values. If the captured variable is reassigned later, the closure sees the new value.</p>
+<p>Each call to the outer function creates a fresh environment, so each returned function gets its own private copy of the state. Nothing outside can reach that state except through the functions you hand back. That makes closures the original "private field", long before <code>#private</code> existed.</p>
+</div>
+
+<div class="card">
+<h2>Example</h2>
+<pre><code>// Run with: node example.js
+// A memoizer: the returned function closes over `cache` and `stats`
+function memoize(fn) {
+  const cache = new Map();          // private: only the inner function can reach it
+  const stats = { hits: 0, misses: 0 };
+  const wrapped = (key) =&gt; {
+    if (cache.has(key)) { stats.hits++; return cache.get(key); }
+    stats.misses++;
+    const value = fn(key);
+    cache.set(key, value);
+    return value;
+  };
+  wrapped.stats = () =&gt; ({ ...stats }); // expose a copy, not the live object
+  return wrapped;
+}
+
+const lookupTier = memoize((accountId) =&gt; accountId.startsWith('001') ? 'Gold' : 'Silver');
+console.log(lookupTier('001A'), lookupTier('003B'), lookupTier('001A'));
+console.log(lookupTier.stats());
+
+// Each call to memoize creates a separate closure with its own cache
+const other = memoize((x) =&gt; x * 2);
+console.log(other(21), other.stats());
+
+// Closures capture bindings, not values
+let region = 'us-east-1';
+const getRegion = () =&gt; region;
+region = 'eu-west-1';
+console.log(getRegion());</code></pre>
+<p class="label">Expected output</p>
+<pre><code>Gold Silver Gold
+{ hits: 1, misses: 2 }
+42 { hits: 0, misses: 1 }
+eu-west-1</code></pre>
+</div>
+
+<div class="card">
+<h2>Exercise</h2>
+<p>Write <code>once(fn)</code>: it returns a function that calls <code>fn</code> only on the first call and returns that same cached result on every later call. It should forward arguments and <code>this</code>. This is the classic pattern for lazily creating an SDK client in a Lambda handler. Test it with:</p>
+<pre><code>let initCount = 0;
+const getClient = once(() =&gt; { initCount++; return { name: 'sf-client', created: initCount }; });
+const a = getClient();
+const b = getClient();
+console.log(a === b, initCount, a);</code></pre>
+<p><strong>Expected outcome:</strong> <code>true 1 { name: 'sf-client', created: 1 }</code></p>
+</div>
+
+<div class="card">
+<h2>Watch out</h2>
+<p>A memoize cache lives as long as the closure does. Put a memoized function at module scope in a Node.js Lambda and its <code>Map</code> survives every warm invocation. If the keys are unbounded (record IDs, user IDs, request payloads), the cache grows until the container runs out of memory.</p>
+<table>
+<tr><th>Situation</th><th>Safer choice</th></tr>
+<tr><td>Small, fixed set of keys (config, picklist metadata)</td><td>A plain closure cache is fine.</td></tr>
+<tr><td>Unbounded keys in a long-lived process</td><td>Cap the size (evict the oldest <code>Map</code> entry, since <code>Map</code> keeps insertion order) or add a TTL.</td></tr>
+<tr><td>Per-request data</td><td>Create the memoized function inside the handler so it is discarded after each request.</td></tr>
+</table>
+<p>One more trap with <code>once</code>: if <code>fn</code> is async and its promise rejects, you cache the rejection forever. Clear the cached promise on failure if retries should be possible.</p>
+</div>
+
+<div class="card">
+<h2>Tomorrow</h2>
+<p>#3: <code>this</code> binding rules: default, implicit, explicit (call/apply/bind), and arrow functions.</p>
+</div>
+
+<div class="gap">· · · scroll down for the solution · · ·</div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>function once(fn) {
+  let called = false;   // private flag in the closure
+  let result;           // cached result, also private
+  return function (...args) {          // regular function, so `this` is forwarded
+    if (!called) {
+      called = true;                   // set before calling, so re-entrant calls don't run fn twice
+      result = fn.apply(this, args);
+    }
+    return result;
+  };
+}
+
+let initCount = 0;
+const getClient = once(() =&gt; { initCount++; return { name: 'sf-client', created: initCount }; });
+const a = getClient();
+const b = getClient();
+console.log(a === b, initCount, a); // true 1 { name: 'sf-client', created: 1 }</code></pre>
+<p>Using a separate <code>called</code> flag (rather than checking <code>result === undefined</code>) means <code>once</code> still works when <code>fn</code> legitimately returns <code>undefined</code>.</p>
+</div>
+</div>
+</body>
+</html>

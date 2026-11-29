@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily bash scripting lesson - #5: Loops: for, while, until</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code, td code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 8px 0; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20bash%20scripting%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily bash scripting lesson</a></p>
+<div class="card">
+<h1>Claude: Daily bash scripting lesson - #5: Loops: for, while, until</h1>
+
+<h2>Goal</h2>
+<p>By the end you can make a script repeat work over a list of items, a set of files, or until a condition changes.</p>
+
+<h2>Explanation</h2>
+<p>A loop runs the same block of commands more than once, and the block always sits between <code>do</code> and <code>done</code>. A <code>for</code> loop walks through a list: <code>for <em>name</em> in <em>item1 item2 item3</em>; do <em>commands</em>; done</code>, setting <code><em>name</em></code> to each item in turn. The list can be typed out by hand, or it can be a file pattern like <code>*.txt</code>. A <code>while</code> loop keeps going <em>as long as</em> its test is true. An <code>until</code> loop is the reverse and keeps going <em>until</em> its test becomes true. Both use the same <code>[ ]</code> tests from yesterday.</p>
+<table>
+<thead><tr><th>Loop</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td><code>for x in <em>list</em></code></td><td>you know the items up front (words, files, arguments)</td></tr>
+<tr><td><code>while [ <em>test</em> ]</code></td><td>you repeat while something stays true</td></tr>
+<tr><td><code>until [ <em>test</em> ]</code></td><td>you repeat until something becomes true</td></tr>
+</tbody>
+</table>
+
+<h2>Example</h2>
+<p>Save this as <code>loops.sh</code>, run <code>chmod +x loops.sh</code>, then run <code>./loops.sh</code>:</p>
+<pre><code>#!/usr/bin/env bash
+# loops.sh - the three kinds of loops
+
+for fruit in apple banana "cherry pie"; do   # for: once per item in the list
+  echo "I like $fruit"
+done
+
+for file in *.sh; do                          # for over files matching a pattern
+  echo "Found script: $file"
+done
+
+count=3
+while [ "$count" -gt 0 ]; do                  # while: repeat as long as the test is true
+  echo "Countdown: $count"
+  count=$((count - 1))                        # change the variable, or it loops forever
+done
+
+n=1
+until [ "$n" -gt 3 ]; do                      # until: repeat until the test becomes true
+  echo "Step $n"
+  n=$((n + 1))
+done</code></pre>
+<p>Output (run in a folder where <code>loops.sh</code> is the only script):</p>
+<pre><code>I like apple
+I like banana
+I like cherry pie
+Found script: loops.sh
+Countdown: 3
+Countdown: 2
+Countdown: 1
+Step 1
+Step 2
+Step 3</code></pre>
+<p>The quotes around <code>"cherry pie"</code> keep it as one item. Without them, the loop would run twice, once for "cherry" and once for "pie". (<code>$((count - 1))</code> does arithmetic; lesson #20 covers it properly.)</p>
+
+<h2>Try it</h2>
+<p>Add a loop that prints every argument passed to the script, one per line: <code>for arg in "$@"; do echo "Arg: $arg"; done</code>. Run <code>./loops.sh one "two words" three</code> and check that "two words" stays on one line.</p>
+
+<h2>Watch out</h2>
+<p>If a file pattern matches nothing, bash does not skip the loop. It runs once with the pattern itself as the value. In a folder with no <code>.txt</code> files, <code>for f in *.txt</code> sets <code>f</code> to the literal text <code>*.txt</code>. Guard against it with <code>[ -e "$f" ] || continue</code> as the first line inside the loop. Also, a <code>while</code> loop whose variable never changes runs forever. If that happens, press <code>Ctrl+C</code> to stop it.</p>
+
+<h2>Tomorrow</h2>
+<p>Functions, local variables, and return values.</p>
+</div>
+</div>
+</body>
+</html>

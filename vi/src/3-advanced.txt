@@ -1,0 +1,1418 @@
+=== Advanced
+> Edit by structure (text objects), store and replay work (registers, macros), change many lines at once (:g, ranges, regex, filters), and shape the editor itself (windows, folds, mappings, .vimrc). Most of this is Vim.
+
+== Text objects [Vim]
+> After an operator, «i» means "inner" and «a» means "a / around". «iw» word, «is» sentence, «ip» paragraph, «i"» «i'» «i`» quotes, «i(» «i[» «i{» «i<» brackets, «it» an HTML/XML tag. The cursor only has to be somewhere inside the object.
+
+# Delete a word from inside it [Vim]
+G: Compare «diw» and «daw».
+S:
+```
+one two three
+```
+- Put the cursor on «w» of «two» (middle of the word). Type «diw». Press «u».
+- Type «daw».
+R: «diw» leaves «one  three» (two spaces). «daw» also removes one space, leaving «one three».
+
+# Change a word from anywhere inside it [Vim]
+G: Use «ciw» without first moving to the word start.
+S:
+```
+const userName = getName();
+```
+- Put the cursor on «N» of «userName». Type «ciw», then «fullName», then «Esc».
+O:
+```
+const fullName = getName();
+```
+
+# Change the text inside quotes [Vim]
+G: Use «ci"».
+S:
+```
+print("hello world", foo(bar, baz))
+```
+- Put the cursor on «h» of «hello». Type «ci"», then «bye», then «Esc».
+O:
+```
+print("bye", foo(bar, baz))
+```
+R: For quotes, Vim also searches forward along the line, so «ci"» works even with the cursor on «p» of «print».
+
+# Delete a quoted string including the quotes [Vim]
+G: Use «da"».
+S:
+```
+print("hello world", foo(bar, baz))
+```
+- Cursor inside «hello world». Type «da"».
+O:
+```
+print(, foo(bar, baz))
+```
+
+# Change the inside of parentheses [Vim]
+G: Use «ci(» (also written «cib»).
+S:
+```
+print("hello world", foo(bar, baz))
+```
+- Put the cursor on «bar». Type «ci(», then «x», then «Esc».
+O:
+```
+print("hello world", foo(x))
+```
+R: The innermost parentheses that surround the cursor are used.
+
+# Delete a parenthesised group [Vim]
+G: Use «da(».
+S:
+```
+print("hello world", foo(bar, baz))
+```
+- Cursor on «bar». Type «da(».
+O:
+```
+print("hello world", foo)
+```
+
+# Reach an outer bracket with a count [Vim]
+G: Use «2di(».
+S:
+```
+print("hello world", foo(bar, baz))
+```
+- Cursor on «bar». Type «2di(».
+O:
+```
+print()
+```
+
+# Edit inside HTML tags [Vim]
+G: Use «it» and «at».
+S:
+```
+<div><p>Hello</p></div>
+```
+- Cursor on «H». Type «dit». Press «u». Type «dat».
+R: «dit» leaves «<div><p></p></div>». «dat» deletes the whole «<p>…</p>» element, leaving «<div></div>».
+
+# Delete a paragraph [Vim]
+G: Use «dap».
+S:
+```
+Keep this.
+
+Delete this
+whole paragraph.
+
+Keep this too.
+```
+- Put the cursor on «whole». Type «dap».
+O:
+```
+Keep this.
+
+Keep this too.
+```
+R: «ap» includes the blank line after the paragraph; «dip» would leave two blank lines.
+
+# Change a sentence [Vim]
+G: Use «cis».
+S:
+```
+First sentence. Second one here. Third.
+```
+- Cursor on «o» of «one». Type «cis», then «Replaced.», then «Esc».
+O:
+```
+First sentence. Replaced. Third.
+```
+
+# Yank a block of code [Vim]
+G: Copy the contents of curly braces with «yi{».
+S:
+```
+function f() {
+  return 1;
+}
+```
+- Put the cursor on «return». Type «yi{», then «G», then «p».
+O:
+```
+function f() {
+  return 1;
+}
+  return 1;
+```
+
+# Grow a visual selection outward [Vim]
+G: Repeat a text object in Visual mode.
+S:
+```
+f(a, g(b, c))
+```
+- Put the cursor on «b». Press «v», then «a(», then «a(» again.
+R: The first «a(» selects «(b, c)», the second extends to «(a, g(b, c))».
+
+# Delete several words around the cursor [Vim]
+G: Use a count with «aw».
+S:
+```
+one two three four
+```
+- Cursor on «t» of «two». Type «d2aw».
+O:
+```
+one four
+```
+
+# Repeat a text-object change with dot [Vim]
+G: Make the same change on several words.
+S:
+```
+foo bar foo baz foo
+```
+- Cursor on the first «foo». Type «ciw», «qux», «Esc».
+- Type «w», «w» (to the next foo), «.»; then «w», «w», «.».
+O:
+```
+qux bar qux baz qux
+```
+
+== Registers
+> Every yank, delete and change lands in a register. «"x» before a command picks register x. Names: «"» unnamed, «0» last yank, «1»–«9» deleted lines, «a»–«z» your own, «+» and «*» system clipboard (Vim).
+
+# View the registers [Vim]
+G: See what each register holds.
+- Yank a line («yy») and delete another («dd»).
+- Type «:registers» (or «:reg») and press «Enter».
+R: A list shows «""» (unnamed), «"0» (the yank), «"1» (the deleted line) and others.
+
+# Yank into a named register
+G: Store text under a letter.
+S:
+```
+SAVE ME
+other
+```
+- On line 1 type «"ayy». On line 2 type «dd».
+- Type «"ap».
+O:
+```
+SAVE ME
+SAVE ME
+```
+R: The «dd» replaced the unnamed register, but register a still held «SAVE ME».
+
+# Append to a register
+G: Collect lines with an upper-case register name.
+S:
+```
+first
+skip
+second
+```
+- On line 1 type «"ayy». On line 3 type «"Ayy».
+- Press «G», then «"ap».
+O:
+```
+first
+skip
+second
+first
+second
+```
+
+# Paste the last yank after deleting
+G: Use register 0.
+S:
+```
+keep
+junk
+target
+```
+- On line 1 type «yy». On line 2 type «dd» (unnamed register now holds «junk»).
+- On «target» type «"0p».
+O:
+```
+keep
+target
+keep
+```
+
+# Recover older deletions
+G: Use numbered registers and «u.».
+S:
+```
+one
+two
+three
+```
+- On line 1 type «dd» three times (buffer is now empty).
+- Type «"1p». Then press «u» and «.», then «u» and «.» again.
+R: «"1p» puts «three» (the most recent delete). Each «u.» undoes and repeats with the next register, giving «two», then «one».
+
+# Delete without touching the registers [Vim]
+G: Use the black-hole register.
+S:
+```
+keep me
+throw away
+```
+- On line 1 type «yy». On line 2 type «"_dd». Press «p».
+O:
+```
+keep me
+keep me
+```
+R: «"_dd» deleted the line without overwriting the unnamed register.
+
+# Copy to the system clipboard [Vim]
+G: Exchange text with other applications.
+- Type «:echo has('clipboard')» and press «Enter». You need «1».
+- On a line type «"+yy». Paste in another app with «Cmd-V» / «Ctrl-V».
+- Copy something in another app, then type «"+p» in Vim.
+R: «+» is the clipboard; «*» is the X11 primary selection (the same as «+» on macOS and Windows).
+
+# Insert a register while typing [Vim]
+G: Use «Ctrl-R» in Insert mode.
+- Type «"ayiw» on a word, then press «o».
+- Press «Ctrl-R», then «a», then «Esc».
+R: The contents of register a are typed into the new line without leaving Insert mode.
+
+# Calculate with the expression register [Vim]
+G: Use «Ctrl-R =».
+- Press «o». Type «Total: », then press «Ctrl-R», «=», type «6*7», press «Enter», then «Esc».
+O:
+```
+Total: 42
+```
+
+# Paste the file name and last command [Vim]
+G: Use the read-only registers.
+- Open three.txt. Type «:echo 'hi'» «Enter».
+- Press «o», «Esc», then «"%p», then «o», «Esc», «":p».
+R: «"%p» pastes «three.txt», «":p» pastes «echo 'hi'». «".» holds the last inserted text and «"/» the last search.
+
+# Set a register directly [Vim]
+G: Write into a register with «:let».
+- Type «:let @a = 'set by let'» and press «Enter».
+- Type «"ap».
+R: «set by let» is pasted. This is also the easiest way to fix a recorded macro.
+
+== Macros
+> «qa» starts recording into register a, «q» stops, «@a» plays it, «@@» plays the last one again. Recording with «q» is Vim; classic vi can only execute a register's text with «@a».
+
+# Record and play a simple macro [Vim]
+G: Turn a list of names into capitalised bullets.
+S:
+```
+alice
+bob
+carol
+```
+- On line 1 type «qa», then «0», «i», «- », «Esc», «l», «~», «j», «0», then «q».
+- Type «2@a».
+O:
+```
+- Alice
+- Bob
+- Carol
+```
+
+# Repeat the last macro with @@ [Vim]
+G: Replay without retyping the register name.
+S:
+```
+x
+x
+x
+```
+- On line 1 type «qb», «A», «!», «Esc», «j», «q».
+- Type «@b», then «@@».
+O:
+```
+x!
+x!
+x!
+```
+
+# Number lines with a macro [Vim]
+G: Combine yank, put and «Ctrl-A».
+S:
+```
+item 1
+```
+- Type «qa», «yyp», «Ctrl-A», «q».
+- Type «8@a».
+R: The buffer has ten lines, «item 1» to «item 10».
+
+# Convert key=value pairs [Vim]
+G: Build a macro with several steps.
+S:
+```
+name=Ada
+lang=vim
+year=1991
+```
+- On line 1 type «qa», «0», «i», two spaces and «"», «Esc».
+- Type «f=», «s», then «": "», «Esc», then «A», «",», «Esc», «j», «q».
+- Type «2@a».
+O:
+```
+  "name": "Ada",
+  "lang": "vim",
+  "year": "1991",
+```
+
+# Let a macro stop on its own [Vim]
+G: Use a large count; the macro ends at the first failing motion.
+S:
+```
+a
+b
+c
+d
+e
+```
+- On line 1 type «qa», «A», «,», «Esc», «j», «q».
+- Type «100@a».
+R: Every line ends with a comma. On the last line «j» fails, which stops the macro instead of running it 100 times.
+
+# Write a recursive macro [Vim]
+G: Make a macro call itself until it fails.
+S:
+```
+TODO buy milk
+TODO call Bob
+TODO write report
+```
+- Clear register a: type «qaq».
+- On line 1 type «qa», «0», «cw», «DONE», «Esc», «j», «@a», «q».
+- The cursor is now on line 2. Type «@a».
+O:
+```
+DONE buy milk
+DONE call Bob
+DONE write report
+```
+R: While recording, «@a» does nothing because register a is empty. On replay it calls itself on each next line until «j» fails on the last one.
+
+# Run a macro on selected lines [Vim]
+G: Apply a macro to a range with «:normal».
+S:
+```
+one
+two
+three
+four
+```
+- On line 1 record «qa», «I», «* », «Esc», «q» (only line 1 changes).
+- Type «:2,4normal @a» and press «Enter».
+O:
+```
+* one
+* two
+* three
+* four
+```
+
+# Edit a recorded macro [Vim]
+G: Fix a macro instead of re-recording it.
+- Record «qa», «A», «.», «Esc», «q» on any line.
+- Go to an empty line and type «"ap». You see «A.» followed by the Esc character shown as «^[».
+- Change the «.» to «;» with «f.r;», then type «0"ay$» and «dd».
+- On another line type «@a».
+R: The line now ends with «;»: the macro was rewritten in place.
+
+# Append to a macro [Vim]
+G: Add steps to the end of an existing macro.
+- Record «qa», «A», «;», «Esc», «q».
+- Type «qA», «j», «q» (upper-case A appends).
+- Type «:reg a» and press «Enter».
+R: Register a now contains «A;^[j», so «@a» appends a semicolon and moves down.
+
+# Use a search inside a macro [Vim]
+G: Make a macro find its own target.
+S:
+```
+x = 1
+error here
+y = 2
+error there
+```
+- Press «gg». Type «qa», «/^error», «Enter», «I», «# », «Esc», «q».
+- Type «@a».
+O:
+```
+x = 1
+# error here
+y = 2
+# error there
+```
+R: Moving with a search makes the macro independent of the line layout. The «^» anchor matters: without it the next search would find «error» again on the line just commented.
+
+== Global commands :g and :v
+> «:g/pattern/command» runs an ex command on every line that matches. «:v/pattern/» (or «:g!») runs it on every line that does not.
+> Practice file app.log:
+```
+INFO start
+ERROR disk full
+INFO running
+WARN low memory
+ERROR timeout
+INFO done
+```
+
+# Delete matching lines
+G: Remove every ERROR line.
+- Type «:g/ERROR/d» and press «Enter».
+O:
+```
+INFO start
+INFO running
+WARN low memory
+INFO done
+```
+
+# Keep only matching lines
+G: Use «:v» to delete everything else.
+- Type «:v/ERROR/d» and press «Enter».
+O:
+```
+ERROR disk full
+ERROR timeout
+```
+
+# List matching lines with numbers
+G: Print without changing anything.
+- Type «:g/ERROR/#» and press «Enter».
+R: The screen shows «2 ERROR disk full» and «5 ERROR timeout». Use «p» instead of «#» to print without numbers.
+
+# Delete blank lines
+G: Use an anchored pattern.
+S:
+```
+a
+
+b
+
+
+c
+```
+- Type «:g/^$/d» and press «Enter».
+O:
+```
+a
+b
+c
+```
+R: «:g/^\s*$/d» (Vim) also removes lines that contain only spaces.
+
+# Reverse the lines of a file
+G: Move every line to the top, in turn.
+- In app.log type «:g/^/m0» and press «Enter».
+O:
+```
+INFO done
+ERROR timeout
+WARN low memory
+INFO running
+ERROR disk full
+INFO start
+```
+
+# Copy matching lines to the end
+G: Gather lines with «:t».
+- Type «:g/ERROR/t$» and press «Enter».
+O:
+```
+INFO start
+ERROR disk full
+INFO running
+WARN low memory
+ERROR timeout
+INFO done
+ERROR disk full
+ERROR timeout
+```
+
+# Substitute only on matching lines
+G: Combine «:g» and «:s».
+- Type «:g/INFO/s/^/  /» and press «Enter».
+O:
+```
+  INFO start
+ERROR disk full
+  INFO running
+WARN low memory
+ERROR timeout
+  INFO done
+```
+
+# Run Normal-mode keys on matching lines [Vim]
+G: Use «:g» with «:normal».
+- Type «:g/ERROR/normal A !!» and press «Enter».
+O:
+```
+INFO start
+ERROR disk full !!
+INFO running
+WARN low memory
+ERROR timeout !!
+INFO done
+```
+
+# Delete a match and the line after it
+G: Use a relative range inside «:g».
+- Type «:g/ERROR/.,+1d» and press «Enter».
+O:
+```
+INFO start
+WARN low memory
+```
+
+# Collect matches into a register [Vim]
+G: Yank every match into one register.
+- Type «qaq» to empty register a.
+- Type «:g/ERROR/y A» and press «Enter».
+- Press «G», then «"ap».
+R: The two ERROR lines are pasted after «INFO done». The first pasted line is blank: appending lines to the emptied register starts it with a line break.
+
+# Move matching lines to the top
+G: Group lines with «:m».
+- Type «:g/WARN/m0» and press «Enter».
+O:
+```
+WARN low memory
+INFO start
+ERROR disk full
+INFO running
+ERROR timeout
+INFO done
+```
+
+== Ranges and ex commands
+> An ex range says which lines a command acts on: «.» current, «$» last, «%» all, «'a» a mark, «/pat/» the next match, plus offsets like «.+2».
+> Create the practice file with «seq 1 10 > ten.txt» (lines «1» to «10»).
+
+# Delete a range by number
+G: Delete lines 3 to 5.
+- Type «:3,5d» and press «Enter».
+O:
+```
+1
+2
+6
+7
+8
+9
+10
+```
+
+# Delete from the cursor to the end
+G: Use «.» and «$».
+- Go to line 8 («:8»). Type «:.,$d» and press «Enter».
+R: Only lines 1 to 7 remain.
+
+# Use relative offsets
+G: Count lines from the cursor.
+- On line 2 type «:.,+2d» and press «Enter».
+R: Lines 2, 3 and 4 are deleted; the buffer reads 1, 5, 6, … 10.
+
+# Use pattern addresses
+G: Address lines by their content.
+- On line 1 type «:/4/,/7/d» and press «Enter».
+O:
+```
+1
+2
+3
+8
+9
+10
+```
+
+# Use ; to anchor the second address
+G: See the difference between «,» and «;».
+- On line 1 type «:5;+1d» and press «Enter».
+R: Lines 5 and 6 are deleted. With «;», «+1» is counted from line 5. With «,» («:5,+1d») «+1» counts from the cursor (line 1), giving the backwards range 5,2, and Vim asks «Backwards range given, OK to swap (y/n)?».
+
+# Move a line with :m
+G: Move line 1 to the end.
+- Type «:1m$» and press «Enter».
+R: The buffer reads 2, 3, … 10, 1.
+
+# Copy lines with :t
+G: Duplicate a range at the end.
+- Type «:1,3t$» and press «Enter».
+R: The buffer has 13 lines ending «10», «1», «2», «3». «:co» is the same command as «:t».
+
+# Shift lines with :>
+G: Indent a range from the command line.
+- Type «:set sw=4 et», then «:4,6>» and press «Enter».
+R: Lines 4, 5 and 6 are indented by four spaces. «:4,6>>» indents twice.
+
+# Join all lines
+G: Use «:j» with a range.
+- Type «:%j» and press «Enter».
+O:
+```
+1 2 3 4 5 6 7 8 9 10
+```
+
+# Use arithmetic in addresses
+G: Address the line two above the last.
+- Type «:$-2» and press «Enter».
+R: The cursor lands on line 8.
+
+# Append to every line with :normal [Vim]
+G: Run Normal-mode keys over a range.
+- Type «:%normal A,» and press «Enter».
+R: Every line now ends with a comma: «1,» to «10,».
+
+# Sort lines [Vim]
+G: Use «:sort» and its options.
+S:
+```
+10
+9
+100
+9
+```
+- Type «:sort» and press «Enter» (text order: 10, 100, 9, 9).
+- Type «:sort n» (numeric: 9, 9, 10, 100).
+- Type «:sort nu» and press «Enter».
+O:
+```
+9
+10
+100
+```
+R: «n» sorts by number, «u» removes duplicates, «!» («:sort!») reverses.
+
+# Convert tabs to spaces [Vim]
+G: Clean up mixed indentation with «:retab».
+- Insert a Tab at the start of a line («I», «Ctrl-V Tab», «Esc»).
+- Type «:set expandtab tabstop=4», then «:retab» and press «Enter».
+- Type «:set list».
+R: The «^I» is gone: the Tab was replaced by four spaces.
+
+# Yank a range into a register
+G: Copy lines without moving the cursor.
+- Type «:2,4y a» and press «Enter». Press «G», then «"ap».
+R: Lines 2, 3 and 4 are pasted after line 10.
+
+== Regular expressions
+> In Vim's default "magic" mode «.» «*» «[ ]» «^» «$» are special, while «\+» «\?» «\|» «\( \)» «\{ }» need a backslash. Starting a pattern with «\v» ("very magic") makes them all special without backslashes.
+
+# Add a prefix to every line
+G: Match the start of each line.
+S:
+```
+first
+second
+```
+- Type «:%s/^/> /» and press «Enter».
+O:
+```
+> first
+> second
+```
+
+# Match whole words only
+G: Use word boundaries «\<» and «\>».
+S:
+```
+the other theme
+```
+- Type «:s/\<the\>/a/g» and press «Enter».
+O:
+```
+a other theme
+```
+R: Without the boundaries, «the» inside «other» and «theme» would also change.
+
+# Replace digits with a character class
+G: Use «[0-9]».
+S:
+```
+pin 1234
+```
+- Type «:s/[0-9]/#/g» and press «Enter».
+O:
+```
+pin ####
+```
+
+# Match one or more with \+ [Vim]
+G: Replace whole numbers.
+S:
+```
+a1 b22 c333
+```
+- Type «:s/\d\+/N/g» and press «Enter».
+O:
+```
+aN bN cN
+```
+R: «\d» is a digit, «\+» means one or more. Classic vi: «[0-9][0-9]*».
+
+# Swap two fields with groups
+G: Capture with «\( \)» and reuse with «\1» «\2».
+S:
+```
+Smith, John
+```
+- Type «:s/\([a-zA-Z]*\), \([a-zA-Z]*\)/\2 \1/» and press «Enter».
+O:
+```
+John Smith
+```
+
+# Use very magic mode [Vim]
+G: Write the same swap with fewer backslashes.
+S:
+```
+Smith, John
+```
+- Type «:s/\v(\w+), (\w+)/\2 \1/» and press «Enter».
+O:
+```
+John Smith
+```
+
+# Match an exact count [Vim]
+G: Use «\{n}».
+S:
+```
+aaa aaaa aa
+```
+- Type «:s/a\{3}/X/g» and press «Enter».
+O:
+```
+X Xa aa
+```
+
+# Match as little as possible [Vim]
+G: Use the non-greedy «\{-}».
+S:
+```
+<b>one</b> and <b>two</b>
+```
+- Type «:s/<.\{-}>//g» and press «Enter».
+O:
+```
+one and two
+```
+R: The greedy «<.*>» would match from the first «<» to the last «>» and delete the whole line.
+
+# Match a literal dot
+G: Escape special characters.
+S:
+```
+a.b axb
+```
+- Type «:s/a\.b/OK/g» and press «Enter».
+O:
+```
+OK axb
+```
+R: An unescaped «.» matches any character, so «a.b» would also match «axb».
+
+# Match alternatives [Vim]
+G: Use «\|» for "or".
+S:
+```
+cat dog bird
+```
+- Type «:s/cat\|dog/pet/g» and press «Enter».
+O:
+```
+pet pet bird
+```
+
+# Set the match boundaries with \zs and \ze [Vim]
+G: Match context without replacing it.
+S:
+```
+price: 100 USD
+foo=bar
+```
+- On line 1 type «:s/\d\+\ze USD/200/» and press «Enter».
+- On line 2 type «:s/foo=\zsbar/baz/» and press «Enter».
+O:
+```
+price: 200 USD
+foo=baz
+```
+
+# Compute the replacement [Vim]
+G: Use «\=» to evaluate an expression.
+S:
+```
+3 apples 5 pears
+```
+- Type «:s/\d\+/\=submatch(0)*2/g» and press «Enter».
+O:
+```
+6 apples 10 pears
+```
+
+# Match across a line break [Vim]
+G: Use «\n» in the pattern.
+S:
+```
+foo
+bar
+baz
+```
+- Type «:%s/foo\nbar/foobar/» and press «Enter».
+O:
+```
+foobar
+baz
+```
+
+== Buffers, windows and tabs [Vim]
+> A buffer is a file loaded in memory, a window is a view onto a buffer, a tab page is a layout of windows. Classic vi has one window and an argument list.
+
+# List and switch buffers [Vim]
+G: Use «:ls» and «:b».
+- Run «vim three.txt motion.txt search.txt».
+- Type «:ls» and press «Enter».
+- Type «:b2», then «:b search» and press «Tab» to complete.
+R: «:ls» numbers the buffers and marks the current one with «%a». «:b2» opens motion.txt; «:b search» completes to search.txt.
+
+# Step through buffers [Vim]
+G: Use «:bn» and «:bp».
+- Type «:bn» several times, then «:bp».
+R: You cycle through the buffers in order; «:bp» goes back one.
+
+# Toggle to the alternate file
+G: Jump between the last two files with «Ctrl-^».
+- Type «:e three.txt», then «:e motion.txt».
+- Press «Ctrl-^» twice.
+R: You flip to three.txt and back. This works in classic vi too («:e #» is the ex form).
+
+# Close a buffer [Vim]
+G: Use «:bd».
+- Type «:bd» and press «Enter», then «:ls».
+R: The current buffer is removed from the list and another one is shown.
+
+# Switch buffers without saving first [Vim]
+G: Use the 'hidden' option.
+- Change a buffer without saving. Type «:bn» (refused with E37).
+- Type «:set hidden», then «:bn» again.
+R: With 'hidden' the modified buffer stays loaded in the background. «:ls» marks it with «+».
+
+# Split the window [Vim]
+G: See two places at once.
+- Type «:split» (or «Ctrl-W s»), then «:vsplit motion.txt» (or «Ctrl-W v»).
+R: You have three windows. The new one opens with the cursor in it.
+
+# Move between windows [Vim]
+G: Use «Ctrl-W» commands.
+- Press «Ctrl-W w» a few times, then «Ctrl-W h», «Ctrl-W j», «Ctrl-W k», «Ctrl-W l».
+R: «Ctrl-W w» cycles; the h/j/k/l forms move left/down/up/right.
+
+# Resize and close windows [Vim]
+G: Manage the window layout.
+- Press «Ctrl-W _» (maximise height), then «Ctrl-W =» (equalise).
+- Type «:resize 5», then «Ctrl-W q» in one window, then «:only».
+R: «Ctrl-W q» closes the current window; «:only» closes all the others. The buffers stay loaded.
+
+# Work with tab pages [Vim]
+G: Use tabs as separate layouts.
+- Type «:tabnew motion.txt», then «gt», «gT».
+- Type «:tabclose».
+R: A second tab opens; «gt»/«gT» switch forward/back; «:tabclose» closes it. «vim -p a b» opens files in tabs from the shell.
+
+# Run a command in every buffer [Vim]
+G: Use «:bufdo».
+- Open several files. Type «:bufdo %s/line/LINE/ge | update» and press «Enter».
+R: The substitute runs in each buffer and «:update» saves only buffers that changed. «:windo» and «:tabdo» do the same per window and per tab.
+
+# Compare two files [Vim]
+G: Use diff mode.
+- In the shell: «printf 'a\nb\nc\n' > d1.txt» and «printf 'a\nB\nc\n' > d2.txt».
+- Run «vimdiff d1.txt d2.txt».
+- Press «]c» to jump to the change, then «do» (diff obtain).
+R: The differing line is highlighted. «do» copies «B» from the other window into this one; «dp» (diff put) would push yours across.
+
+# Open a file at a match in a split [Vim]
+G: Combine split and a start command.
+- Type «:split +/ERROR app.log» and press «Enter».
+R: app.log opens in a new window with the cursor on the first ERROR line.
+
+== Filters and shell commands
+> «!» connects vi to the shell. «:!cmd» runs a command, «:r !cmd» reads its output, and «:range!cmd» sends lines through a command and replaces them with its output.
+
+# Run a shell command
+G: Use «:!».
+- Type «:!ls» and press «Enter».
+R: The file list is shown; press «Enter» to return. The buffer is not changed.
+
+# Insert a command's output
+G: Use «:r !».
+- Type «:r !date» and press «Enter».
+R: The current date and time appear on a new line below the cursor.
+
+# Sort the whole file through sort
+G: Filter every line.
+S:
+```
+banana
+apple
+cherry
+apple
+```
+- Type «:%!sort -u» and press «Enter».
+O:
+```
+apple
+banana
+cherry
+```
+
+# Filter a paragraph
+G: Use «!» with a motion.
+S:
+```
+z
+y
+
+c
+a
+b
+```
+- On line 4 («c») type «!}». The command line shows «:.,$!». Type «sort» and press «Enter».
+O:
+```
+z
+y
+
+a
+b
+c
+```
+
+# Calculate with bc
+G: Replace a line with a command's output.
+S:
+```
+2+3*4
+```
+- Type «!!», then (the command line shows «:.!») type «bc» and press «Enter».
+O:
+```
+14
+```
+
+# Upper-case a line with tr
+G: Use any Unix tool as an editing command.
+S:
+```
+shout this
+```
+- Type «:.!tr a-z A-Z» and press «Enter».
+O:
+```
+SHOUT THIS
+```
+
+# Swap columns with awk
+G: Rearrange fields.
+S:
+```
+1 one
+2 two
+```
+- Type «:%!awk '{print $2, $1}'» and press «Enter».
+O:
+```
+one 1
+two 2
+```
+
+# Line up columns
+G: Use «column -t».
+S:
+```
+name age city
+Ada 36 London
+Bob 4 Paris
+```
+- Type «:%!column -t» and press «Enter».
+O:
+```
+name  age  city
+Ada   36   London
+Bob   4    Paris
+```
+
+# Send the buffer to a command without changing it
+G: Use «:w !».
+- In motion.txt type «:w !wc -w» and press «Enter».
+R: The shell prints «17», the word count (macOS pads it with spaces). Note the space: «:w !cmd» pipes the buffer to cmd, while «:w!cmd» would force-write to a file named cmd.
+
+# Wrap long lines
+G: Reflow text with «gq» (Vim) or «fmt» (any vi).
+S:
+```
+This is a single very long line of text that should be wrapped to a narrower width.
+```
+- Type «:set textwidth=30» and press «Enter», then «gqq».
+- Press «u», then type «!!fmt -w 30» and press «Enter».
+R: Both turn the line into three lines no longer than 30 characters. «gqap» reflows a whole paragraph.
+
+# Suspend to the shell and come back
+G: Use «Ctrl-Z» and «fg», or «:sh».
+- Press «Ctrl-Z». In the shell run «ls», then «fg».
+- Type «:sh», run «pwd», then «exit».
+R: Both give you a shell and bring you back to the same editing session.
+
+== Folding [Vim]
+> Folds hide ranges of lines behind a one-line summary. «zf» creates, «zo» opens, «zc» closes, «za» toggles, «zR» opens all, «zM» closes all.
+
+# Create a manual fold [Vim]
+G: Hide some lines.
+- Open nums.txt. Type «:set foldmethod=manual».
+- On line 1 type «zf9j».
+R: Lines 1–10 collapse into one line like «+-- 10 lines: 1·····».
+
+# Open and close a fold [Vim]
+G: Toggle a fold.
+- On the folded line press «zo», then «zc», then «za» twice.
+R: «zo» opens, «zc» closes, «za» toggles.
+
+# Fold a paragraph or a range [Vim]
+G: Create folds with a text object and an ex range.
+- In a text with paragraphs type «zfap».
+- In nums.txt type «:20,30fold» and press «Enter».
+R: The paragraph and lines 20–30 are folded.
+
+# Open and close all folds [Vim]
+G: Use «zR» and «zM».
+- Create a few folds, then press «zR», then «zM».
+R: «zR» opens every fold in the window; «zM» closes them all.
+
+# Delete folds [Vim]
+G: Remove fold definitions, not text.
+- On a fold press «zd». Type «zE» to remove all folds.
+R: The text stays; only the folds disappear.
+
+# Fold by indentation [Vim]
+G: Let Vim compute folds.
+S:
+```
+def a():
+    x = 1
+    return x
+def b():
+    return 2
+```
+- Type «:set foldmethod=indent» and press «Enter», then «zM».
+R: Each function body is folded under its «def» line. «zR» opens them again.
+
+# Fold with markers [Vim]
+G: Store folds in the file itself.
+S:
+```
+settings {{{
+a = 1
+b = 2
+}}}
+```
+- Type «:set foldmethod=marker» and press «Enter».
+R: The four lines fold into one titled «settings». Markers are common in .vimrc files.
+
+# Jump between folds [Vim]
+G: Navigate a folded file.
+- With several closed folds, press «zj» and «zk».
+R: «zj» moves to the start of the next fold, «zk» to the end of the previous one. «[z» and «]z» go to the start/end of the current open fold.
+
+== Abbreviations and mappings
+> An abbreviation expands a word as you type it. A mapping turns keys into other keys. Always prefer the «noremap» forms (Vim) so mappings do not trigger other mappings.
+
+# Auto-correct a typo with an abbreviation
+G: Use «:ab».
+- Type «:ab teh the» and press «Enter».
+- Press «o», type «teh cat » (with the trailing space), press «Esc».
+O:
+```
+the cat
+```
+R: The abbreviation expands when you type a non-word character after it. «:ab» works in classic vi; Vim also has «:iab» (Insert mode only).
+
+# Expand a long phrase
+G: Save typing for repeated text.
+- Type «:iab adr 221B Baker Street, London» and press «Enter».
+- In Insert mode type «adr» and a space.
+R: The full address appears. Remove it with «:unab adr».
+
+# Insert today's date with an expression abbreviation [Vim]
+G: Use an abbreviation that computes its text.
+- Type «:iab <expr> td strftime('%Y-%m-%d')» and press «Enter».
+- In Insert mode type «td» and a space.
+R: The current date, e.g. «2026-11-29», is inserted.
+
+# Map a key in Normal mode [Vim]
+G: Make «Y» yank to the end of the line.
+- Type «:nnoremap Y y$» and press «Enter».
+- On a line, put the cursor mid-way and press «Y», then «$p».
+R: Only the rest of the line was yanked and pasted at the end, not the whole line.
+
+# Use a leader key [Vim]
+G: Create a personal command prefix.
+- Type «:let mapleader = ","» and press «Enter».
+- Type «:nnoremap <leader>w :w<CR>» and press «Enter».
+- Make a change and press «,w».
+R: The file is saved. «<CR>» stands for Enter inside a mapping.
+
+# Map a key in Insert mode [Vim]
+G: Leave Insert mode without Esc.
+- Type «:inoremap jk <Esc>» and press «Enter».
+- Press «i», type «hello», then type «jk» quickly.
+R: You are back in Normal mode and «jk» was not inserted.
+
+# Keep the selection after indenting [Vim]
+G: Map in Visual mode.
+- Type «:vnoremap > >gv» and press «Enter».
+- Select two lines with «Vj» and press «>» three times.
+R: The selection stays highlighted, so each «>» adds another level of indent.
+
+# List and remove mappings
+G: Inspect what is mapped.
+- Type «:map» and press «Enter». In Vim also try «:nmap», «:imap», «:verbose nmap Y».
+- Type «:nunmap Y» (Vim) or «:unmap Y» and press «Enter».
+R: You see each mapping and, with «:verbose», the file that defined it. After unmapping, «Y» behaves as «yy» again.
+
+# See why noremap matters [Vim]
+G: Watch a recursive mapping misbehave.
+- Type «:nmap x dd» and «:nmap Q x», then press «Q» on a line.
+- Type «:nnoremap Q x», then press «Q».
+R: With «nmap», «Q» → «x» → «dd» deletes the whole line. With «nnoremap», «Q» runs the built-in «x» and deletes one character. Undo the experiment with «:nunmap x» and «:nunmap Q».
+
+== Configuring with .vimrc
+> Vim reads «~/.vimrc» (or «~/.vim/vimrc») at start-up; classic vi reads «~/.exrc», which accepts only plain «set», «map» and «ab» lines. Lines starting with «"» are comments.
+
+# Find your vimrc [Vim]
+G: Know which file Vim loads.
+- Type «:echo $MYVIMRC» and press «Enter».
+- Type «:scriptnames» and press «Enter».
+R: The first shows your vimrc path (empty if you have none); the second lists every script loaded so far.
+
+# Write a starter vimrc [Vim]
+G: Create a minimal, sensible configuration.
+- Run «vim ~/.vimrc» and insert:
+S:
+```
+" ~/.vimrc - starter settings
+set nocompatible          " use Vim defaults, not vi
+syntax on                 " colour the code
+filetype plugin indent on " per-language settings and indent
+set number                " line numbers
+set tabstop=4 shiftwidth=4 expandtab
+set ignorecase smartcase  " smart search case
+set incsearch hlsearch    " search as you type, highlight matches
+set showcmd ruler         " show partial command and cursor position
+```
+- Save with «:w».
+R: These settings apply every time Vim starts.
+
+# Reload the vimrc without restarting [Vim]
+G: Apply changes immediately.
+- While editing ~/.vimrc type «:source %» (or «:so %») and press «Enter».
+R: The file runs again, so new settings take effect at once.
+
+# Query and inspect options [Vim]
+G: Find out the current value of an option.
+- Type «:set tabstop?» and press «Enter».
+- Type «:verbose set shiftwidth?» and press «Enter».
+- Type «:set all» and press «Enter».
+R: You see «tabstop=4», where shiftwidth was last set, and every option. «:set ts&» resets an option to its default.
+
+# Use relative line numbers [Vim]
+G: Make counted motions easier to aim.
+- Type «:set number relativenumber» and press «Enter».
+R: The current line shows its real number; others show how far away they are, so «5j» or «d3k» are easy to pick.
+
+# Show invisible characters [Vim]
+G: Configure 'list' with 'listchars'.
+- Type «:set list listchars=tab:>-,trail:~,eol:$» and press «Enter».
+R: Tabs show as «>---», trailing spaces as «~», line ends as «$». «:set nolist» hides them.
+
+# Set options per file type [Vim]
+G: Use an autocommand in your vimrc.
+- Add to ~/.vimrc: «autocmd FileType python setlocal shiftwidth=4 expandtab» and «autocmd FileType make setlocal noexpandtab».
+- Source it and open a .py file, then type «:set sw?».
+R: Python files get 4-space indents; Makefiles keep real tabs. «setlocal» limits the setting to the current buffer.
+
+# Strip trailing whitespace on save [Vim]
+G: Run a command automatically before writing.
+- Add to ~/.vimrc: «autocmd BufWritePre * %s/\s\+$//e».
+- Source it, add trailing spaces to a file, then «:w».
+R: Trailing whitespace disappears every time you save.
+
+# Keep undo history after closing a file [Vim]
+G: Persist undo across sessions.
+- Run «mkdir -p ~/.vim/undo» in the shell.
+- Add to ~/.vimrc: «set undofile undodir=~/.vim/undo».
+- Edit and save a file, quit, reopen it, press «u».
+R: The changes from your previous session can still be undone.
+
+# Wrap settings in a group and keep the file tidy [Vim]
+G: Prevent duplicate autocommands when re-sourcing.
+- In ~/.vimrc wrap your autocommands like this:
+S:
+```
+augroup my_settings
+  autocmd!
+  autocmd FileType python setlocal sw=4 et
+  autocmd BufWritePre * %s/\s\+$//e
+augroup END
+```
+- Source the file twice, then type «:autocmd my_settings».
+R: Each autocommand is listed once. Without «autocmd!» every «:source» would add another copy.
+
+# Start Vim without your configuration [Vim]
+G: Check whether a problem comes from your vimrc.
+- In the shell run «vim -u NONE -N».
+- Run «vim --clean».
+R: Both start Vim with no vimrc and no plugins, so you can tell whether odd behaviour comes from your settings.
+
+== Capstone challenges
+> Mix everything. Each has many solutions; a suggested route is given.
+
+# Convert CSV to a Markdown table [Vim]
+G: Combine substitutions and line commands.
+S:
+```
+name,lang,year
+Ada,vim,1991
+Bram,vi,1976
+```
+- Type «:%s/,/ | /g», then «:%s/^/| /», then «:%s/$/ |/».
+- On line 1 type «yyp», then «:2s/[^|]/-/g».
+O:
+```
+| name | lang | year |
+|------|------|------|
+| Ada | vim | 1991 |
+| Bram | vi | 1976 |
+```
+
+# Number every line [Vim]
+G: Use the line number in an expression.
+S:
+```
+apples
+bread
+cheese
+```
+- Type «:%s/^/\=line('.') . '. '/» and press «Enter».
+O:
+```
+1. apples
+2. bread
+3. cheese
+```
+
+# Remove adjacent duplicate lines [Vim]
+G: Use a back-reference across a line break.
+S:
+```
+a
+a
+b
+c
+c
+c
+```
+- Type «:%s/^\(.*\)\n\1$/\1/» and press «Enter» repeatedly until it reports «Pattern not found», or use «:%!uniq» once.
+O:
+```
+a
+b
+c
+```
+
+# Rename a variable across open files [Vim]
+G: Refactor with «:bufdo» and confirmation.
+- Open two source files that use «count».
+- Type «:bufdo %s/\<count\>/total/gce | update» and press «Enter».
+- Answer «y» or «n» for each match.
+R: Every confirmed whole-word «count» becomes «total» in every buffer, and changed buffers are saved.
+
+# Reformat a log with :g and :normal [Vim]
+G: Turn log lines into a checklist of errors.
+- Open app.log. Type «:v/ERROR/d».
+- Type «:%normal 0cwfix:», then «:%s/^/- [ ] /».
+O:
+```
+- [ ] fix: disk full
+- [ ] fix: timeout
+```
+
+# Build a list of headings
+G: Gather lines with «:g» and «:t».
+S:
+```
+# Intro
+text
+# Usage
+more text
+# Licence
+```
+- Press «G», type «o», «Esc», «o», «Contents:», «Esc».
+- Type «:g/^# /t$» and press «Enter».
+O:
+```
+# Intro
+text
+# Usage
+more text
+# Licence
+
+Contents:
+# Intro
+# Usage
+# Licence
+```
+
+# Generate a sequence without typing it [Vim]
+G: Use «:put» with a list.
+- Open an empty buffer. Type «:put =range(1,5)» and press «Enter», then «ggdd».
+O:
+```
+1
+2
+3
+4
+5
+```
+R: The expression register supplies the list; each item becomes a line. «ggdd» removes the empty first line.
+
+# Edit a config file blindfold
+G: Make several precise changes without arrow keys or the mouse.
+S:
+```
+host = localhost
+port = 8080
+debug = true
+user = admin
+```
+- Change «8080» to «9090» with «/8080», «Enter», «cw», «9090», «Esc».
+- Change «true» to «false» with «/true», «Enter», «ciw» (Vim) or «cw», «false», «Esc».
+- Delete the user line with «:g/^user/d».
+- Add «timeout = 30» at the end with «Go», «timeout = 30», «Esc».
+- Save with «:wq».
+O:
+```
+host = localhost
+port = 9090
+debug = false
+timeout = 30
+```

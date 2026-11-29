@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily bash scripting lesson - #4: Conditionals: if/elif/else and test operators ([ ] vs [[ ]])</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code, td code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 8px 0; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20bash%20scripting%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily bash scripting lesson</a></p>
+<div class="card">
+<h1>Claude: Daily bash scripting lesson - #4: Conditionals: if/elif/else and test operators ([ ] vs [[ ]])</h1>
+
+<h2>Goal</h2>
+<p>By the end you can make a script choose what to do based on numbers, strings, and patterns.</p>
+
+<h2>Explanation</h2>
+<p>An <code>if</code> runs a command and checks whether it succeeded; the form is <code>if <em>test</em>; then <em>commands</em>; elif <em>other test</em>; then <em>commands</em>; else <em>commands</em>; fi</code>. The most common test is <code>[ <em>something</em> ]</code>, which is really a command named <code>[</code>, so it needs a space after <code>[</code> and before <code>]</code>. Numbers are compared with words like <code>-eq</code>, <code>-gt</code>, <code>-lt</code>, while text is compared with <code>=</code> and <code>!=</code>, and <code>-z</code> / <code>-n</code> check for empty / non-empty text. <code>[[ ]]</code> is bash's improved version: it handles empty or multi-word variables safely, lets you use <code>&amp;&amp;</code> and <code>||</code> inside, and supports <code>*</code> patterns with <code>==</code>.</p>
+<table>
+<thead><tr><th>Test</th><th>True when</th></tr></thead>
+<tbody>
+<tr><td><code>-eq -ne -gt -lt -ge -le</code></td><td>numbers: equal, not equal, greater, less, &ge;, &le;</td></tr>
+<tr><td><code>= !=</code></td><td>text is the same / different</td></tr>
+<tr><td><code>-z</code> / <code>-n</code></td><td>text is empty / not empty</td></tr>
+<tr><td><code>[[ $x == A* ]]</code></td><td>text matches a pattern (only in <code>[[ ]]</code>)</td></tr>
+</tbody>
+</table>
+
+<h2>Example</h2>
+<p>Save this as <code>check.sh</code>, run <code>chmod +x check.sh</code>, then try <code>./check.sh 250 Ada</code> and <code>./check.sh 7 Bob</code>:</p>
+<pre><code>#!/usr/bin/env bash
+# check.sh - describe a number and a name with if/elif/else
+
+num=$1                                  # first argument: a number
+name=$2                                 # second argument: a name
+
+if [ -z "$num" ]; then                  # -z: true if the string is empty
+  echo "Usage: $0 number name"
+  exit 1                                # stop the script here
+fi
+
+if [ "$num" -gt 100 ]; then             # -gt: numeric "greater than"
+  echo "$num is big"
+elif [ "$num" -eq 0 ]; then             # -eq: numeric "equals"
+  echo "$num is zero"
+else                                    # runs when nothing above matched
+  echo "$num is small"
+fi
+
+if [[ $name == A* ]]; then              # [[ ]] allows * patterns with ==
+  echo "$name starts with A"
+elif [[ -n $name &amp;&amp; $name != "Bob" ]]; then   # &amp;&amp; combines tests inside [[ ]]
+  echo "$name is not Bob"
+else
+  echo "No name given, or it's Bob"
+fi</code></pre>
+<p>Output of <code>./check.sh 250 Ada</code>, then <code>./check.sh 7 Bob</code>:</p>
+<pre><code>250 is big
+Ada starts with A
+7 is small
+No name given, or it's Bob</code></pre>
+
+<h2>Try it</h2>
+<p>Add an <code>elif</code> to the number check that prints "<em>num</em> is negative" when the number is less than 0 (hint: <code>-lt 0</code>). Run <code>./check.sh -5 Zoe</code> to test it.</p>
+
+<h2>Watch out</h2>
+<p>Inside single brackets, always put variables in double quotes and keep spaces around everything. With <code>x="Grace Hopper"</code>, <code>[ $x = "Ada" ]</code> fails with <code>too many arguments</code> because the two words split apart, and <code>[ "$x"="Ada" ]</code> (no spaces around <code>=</code>) is <em>always</em> true because bash sees one non-empty string. Also, never use <code>&gt;</code> or <code>&lt;</code> for numbers inside <code>[ ]</code>: <code>[ 5 &gt; 3 ]</code> silently creates a file named <code>3</code>. Use <code>-gt</code> / <code>-lt</code> instead.</p>
+
+<h2>Tomorrow</h2>
+<p>Loops: <code>for</code>, <code>while</code>, and <code>until</code>.</p>
+</div>
+</div>
+</body>
+</html>

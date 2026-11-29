@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily JavaScript lesson - #1: Scope, hoisting, and the temporal dead zone (var vs let vs const)</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 48px; }
+  h1, h2, h3 { color: #0b3d6b; }
+  h1 { font-size: 1.6em; line-height: 1.3; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+  .card h2 { margin-top: 0; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  :not(pre) > code { background: #f3f5f7; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  .label { font-weight: 600; margin-bottom: 4px; }
+  .gap { height: 360px; text-align: center; color: #8b949e; padding-top: 150px; box-sizing: border-box; }
+  .meta { color: #57606a; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20JavaScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily JavaScript lesson</a></p>
+<h1>Claude: Daily JavaScript lesson - #1: Scope, hoisting, and the temporal dead zone (var vs let vs const)</h1>
+<p class="meta">2026-11-25 · Verified on Node.js v22.15.0</p>
+
+<div class="card">
+<h2>Goal</h2>
+<p>By the end you can predict exactly when a <code>var</code>, <code>let</code>, <code>const</code> or function binding exists, what it holds before its declaration line runs, and why a loop of callbacks prints <code>3, 3, 3</code>.</p>
+</div>
+
+<div class="card">
+<h2>Explanation</h2>
+<p>Before any code in a scope runs, the engine creates bindings for every declaration in it. That step is what "hoisting" really means.</p>
+<p>Function declarations are created already holding the function. <code>var</code> bindings are function-scoped and start as <code>undefined</code>.</p>
+<p><code>let</code>, <code>const</code> and <code>class</code> are block-scoped and created <em>uninitialised</em>. From the start of the block until the declaration line runs, they sit in the temporal dead zone (TDZ), and any read throws a <code>ReferenceError</code>.</p>
+<p>A <code>let</code> in a <code>for</code> head gets a fresh binding for each iteration, which is why closures capture the value you expect. <code>const</code> only stops the binding from being reassigned. The object it points to can still be mutated.</p>
+</div>
+
+<div class="card">
+<h2>Example</h2>
+<pre><code>// Run with: node example.js
+console.log(typeof hoistedFn); // declaration hoisted with its body
+console.log(legacy);           // var hoisted, initialised to undefined
+
+try {
+  console.log(modern);         // let binding exists but is in the TDZ
+} catch (e) {
+  console.log(`${e.name}: ${e.message}`);
+}
+
+var legacy = 'var';
+let modern = 'let';
+function hoistedFn() {}
+
+// var: one binding shared by the whole loop; let: a fresh binding per iteration
+const varFns = [], letFns = [];
+for (var i = 0; i &lt; 3; i++) varFns.push(() =&gt; i);
+for (let j = 0; j &lt; 3; j++) letFns.push(() =&gt; j);
+console.log(varFns.map(f =&gt; f()), letFns.map(f =&gt; f()));
+
+// const locks the binding, not the object it points to
+const cfg = { region: 'us-east-1' };
+cfg.region = 'us-west-2';      // allowed
+console.log(cfg.region);</code></pre>
+<p class="label">Expected output</p>
+<pre><code>function
+undefined
+ReferenceError: Cannot access 'modern' before initialization
+[ 3, 3, 3 ] [ 0, 1, 2 ]
+us-west-2</code></pre>
+</div>
+
+<div class="card">
+<h2>Exercise</h2>
+<p>Save this as <code>exercise.js</code>. Before you run it, write down what each <code>console.log</code> will print. Then run it, explain the second result, and fix it so the second call returns <code>'global-local'</code>.</p>
+<pre><code>var tenant = 'global';
+function getTenant(useLocal) {
+  if (useLocal) {
+    let tenant = tenant + '-local';
+    return tenant;
+  }
+  return tenant;
+}
+console.log(getTenant(false));
+console.log(getTenant(true));</code></pre>
+<p><strong>Expected outcome:</strong> you can say why the first call works and the second throws. Your fixed version should print <code>global</code> and then <code>global-local</code>.</p>
+</div>
+
+<div class="card">
+<h2>Watch out</h2>
+<p>Variables declared at <strong>module scope</strong> are created once per module instance, not once per call.</p>
+<table>
+<tr><th>Runtime</th><th>What happens to a top-level <code>let cache = {}</code></th></tr>
+<tr><td>Node.js Lambda</td><td>It stays alive across <em>warm invocations</em> of the same container. That's useful for SDK clients and connection reuse. It's a bug if you store per-request data such as the caller's user ID or a request-scoped accumulator.</td></tr>
+<tr><td>LWC</td><td>A variable declared outside the <code>class</code> in a component's <code>.js</code> file is shared by <em>every instance</em> of that component on the page. Keep per-instance state in class fields.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>Tomorrow</h2>
+<p>#2: Closures, covering how they capture these bindings and how to use them for memoization and private state.</p>
+</div>
+
+<div class="gap">· · · scroll down for the solution · · ·</div>
+
+<div class="card">
+<h2>Solution</h2>
+<p>Output of the original:</p>
+<pre><code>global
+ReferenceError: Cannot access 'tenant' before initialization</code></pre>
+<p>Inside the <code>if</code> block, <code>let tenant</code> creates a new block-scoped binding that shadows the outer <code>var</code> for the <em>whole block</em>, including the right-hand side of its own initialiser. So <code>tenant + '-local'</code> reads the inner binding while it is still in the TDZ. The first call never enters the block, so it reads the outer <code>tenant</code>. Fix it by not shadowing the outer name:</p>
+<pre><code>var tenant = 'global';
+function getTenant(useLocal) {
+  if (useLocal) {
+    const localTenant = tenant + '-local'; // no shadowing, reads the outer binding
+    return localTenant;
+  }
+  return tenant;
+}
+console.log(getTenant(false)); // global
+console.log(getTenant(true));  // global-local</code></pre>
+</div>
+</div>
+</body>
+</html>

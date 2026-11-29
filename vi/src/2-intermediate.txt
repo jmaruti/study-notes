@@ -1,0 +1,1025 @@
+=== Intermediate
+> Stop moving one character at a time. Learn the motions, then combine them with operators: an operator (d, c, y, >) followed by a motion acts on exactly the text that motion moves over.
+
+== Word motions
+> «w» next word start, «b» previous word start, «e» word end. Capital «W» «B» «E» use WORDs: anything separated by spaces, punctuation included.
+
+# Move forward by words with w
+G: Hop from word to word.
+S:
+```
+one two three four five
+```
+- Cursor on «o» of «one». Press «w», then «w».
+R: First «w» lands on «t» of «two», the second on «t» of «three».
+
+# Move back by words with b
+G: Hop backwards.
+- On the same line press «$» (cursor on the final «e»), then «b», then «b».
+R: The first «b» goes to «f» of «five», the second to «f» of «four».
+
+# Move to word ends with e
+G: Land on the last letter of words.
+- Cursor on «o» of «one». Press «e», then «e».
+R: First «e» lands on the «e» ending «one», then on «o» ending «two».
+
+# Move back to the previous word end [Vim]
+G: Use «ge».
+- Cursor on «f» of «five». Type «ge».
+R: The cursor lands on «r», the last letter of «four».
+
+# Compare word and WORD
+G: See how punctuation splits words but not WORDs.
+S:
+```
+path/to/file.txt is here
+```
+- Cursor on «p». Press «w». Then press «0» and «W».
+R: «w» stops on the first «/» (punctuation is its own word). «W» jumps straight to «i» of «is».
+
+# Move by WORDs backwards and to the end
+G: Use «B» and «E».
+- On the same line press «$», then «B» three times.
+- Press «0», then «E».
+R: The «B»s visit «h» of «here», «i» of «is», then «p» of «path». «E» goes to the final «t» of «file.txt».
+
+# Delete a word with dw
+G: Combine the delete operator with a word motion.
+S:
+```
+one two three
+```
+- Cursor on «t» of «two». Type «dw».
+O:
+```
+one three
+```
+R: «dw» deletes to the start of the next word, so the trailing space goes too.
+
+# Compare de and dw
+G: Feel the difference between deleting to the word end and to the next word.
+S:
+```
+one two three
+```
+- Cursor on «o» of «one». Type «de». Press «u». Type «dw».
+R: «de» leaves « two three» (space kept). «dw» leaves «two three».
+
+# Delete the previous word with db
+G: Delete backwards by a word.
+S:
+```
+one two three
+```
+- Cursor on «t» of «three». Type «db».
+O:
+```
+one three
+```
+
+# Change a word mid-sentence
+G: Use «cw» after a word motion.
+S:
+```
+I drive a red car
+```
+- Type «3w» to reach «red» (from «I»: drive, a, red).
+- Type «cw», then «blue», then press «Esc».
+O:
+```
+I drive a blue car
+```
+
+== Find, till and other line motions
+> «f» finds a character, «t» stops just before it, «F» and «T» go backwards, «;» repeats and «,» reverses. «%» jumps between matching brackets.
+
+# Find a character with f
+G: Jump straight to a character on the line.
+S:
+```
+call(alpha, beta, gamma);
+```
+- Cursor on «c». Type «f,».
+- Press «;».
+R: «f,» lands on the comma after «alpha»; «;» moves to the comma after «beta».
+
+# Stop before a character with t
+G: Use «t» to stop one short.
+- Cursor on «c». Type «t(».
+R: The cursor stops on the second «l» of «call», right before «(».
+
+# Search backwards on the line with F and T
+G: Find characters to the left.
+- Press «$» (cursor on «;»). Type «F(», then «0», «$», «T(».
+R: «F(» lands on «(». «T(» stops one to its right, on «a» of «alpha».
+
+# Reverse a find with comma
+G: Go back after overshooting.
+- Cursor on «c». Type «f,», «;», then «,».
+R: You visit the first comma, the second comma, then return to the first.
+
+# Delete up to a character
+G: Combine «d» with «t».
+S:
+```
+call(alpha, beta, gamma);
+```
+- Type «f(», then «l» (cursor on «a» of «alpha»).
+- Type «dt)».
+O:
+```
+call();
+```
+
+# Change up to a character
+G: Replace the first argument.
+S:
+```
+call(alpha, beta, gamma);
+```
+- Put the cursor on «a» of «alpha» («f(l»).
+- Type «ct,», then «first», then press «Esc».
+O:
+```
+call(first, beta, gamma);
+```
+
+# Jump between matching brackets with %
+G: Find the partner of a bracket.
+S:
+```
+if (a[0] == b) { x(); }
+```
+- Type «f(», then press «%», then «%» again.
+- Type «f{», then «%».
+R: «%» toggles between «(» and the «)» after «b». From «{» it jumps to the final «}». Vim also jumps from a non-bracket to the next bracket on the line.
+
+# Delete a bracketed group with d%
+G: Remove a whole argument list.
+S:
+```
+print(foo(bar), baz)
+```
+- Cursor on the first «(». Type «d%».
+O:
+```
+print
+```
+
+# Move by paragraphs with { and }
+G: Jump over blocks of text.
+S:
+```
+Paragraph one, line one.
+Paragraph one, line two.
+
+Paragraph two.
+
+Paragraph three.
+```
+- Cursor on line 1. Press «}», «}», then «{».
+R: The first «}» lands on the blank line 3, the second on blank line 5, then «{» goes back to line 3.
+
+# Move by sentences with ( and )
+G: Navigate prose by sentence.
+S:
+```
+One. Two three. Four.
+```
+- Cursor on «O». Press «)», then «)», then «(».
+R: «)» goes to «T» of «Two», then to «F» of «Four»; «(» returns to «T».
+
+# Go to a column with |
+G: Jump to an exact column.
+S:
+```
+0123456789abcdef
+```
+- Type «11|».
+R: The cursor lands on «a», column 11.
+
+# Go to the last non-blank character [Vim]
+G: Skip trailing whitespace at the end of a line.
+- Make a line «text   » (three trailing spaces).
+- Press «$», then press «0» and «g_».
+R: «$» lands on the last space. «g_» lands on the final «t».
+
+== Counts
+> Almost every command takes a count: «3w», «5j», «2dd». Counts multiply: «2d3w» deletes six words.
+
+# Delete several words
+G: Put a count on the motion.
+S:
+```
+a b c d e f
+```
+- Cursor on «a». Type «d3w».
+O:
+```
+d e f
+```
+R: «3dw» gives the same result: the count can go before the operator or the motion.
+
+# Multiply counts
+G: See that counts multiply.
+S:
+```
+a b c d e f g h
+```
+- Cursor on «a». Type «2d3w».
+O:
+```
+g h
+```
+
+# Move by counted lines
+G: Use counts with j and k.
+- Open nums.txt. Type «10j», then «4k».
+R: The cursor goes to line 11, then line 7.
+
+# Repeat a change with a new count
+G: Give «.» its own count.
+- Open nums.txt. Type «dd» (deletes line 1).
+- Type «3.».
+R: The dot repeats «dd» with count 3: lines 2, 3 and 4 are also gone, so the buffer starts at «5».
+
+# Underline a heading
+G: Insert a counted run of characters.
+S:
+```
+Chapter One
+```
+- Press «o», then «Esc» (empty line below).
+- Type «11i=», then press «Esc».
+O:
+```
+Chapter One
+===========
+```
+
+# Jump to a percentage of the file [Vim]
+G: Use a count with «%».
+- Open nums.txt. Type «50%».
+R: The cursor lands on line 100 (half of 200 lines). Without a count, «%» is bracket matching.
+
+# Increment and decrement numbers [Vim]
+G: Do arithmetic with «Ctrl-A» and «Ctrl-X».
+S:
+```
+count = 7
+```
+- Cursor on «c». Press «Ctrl-A».
+- Type «5», then «Ctrl-A».
+- Type «10», then «Ctrl-X».
+R: The number becomes 8, then 13, then 3. «Ctrl-A» finds the first number at or after the cursor.
+
+# Turn a count into a line range
+G: Type a count before «:».
+- Open nums.txt, cursor on line 1. Type «3:».
+- Look at the command line, then type «d» and press «Enter».
+R: The prompt reads «:.,.+2», a range of 3 lines from the cursor. After «d» the file starts at «4».
+
+== Operators with motions
+> Grammar: operator + motion. «d» delete, «c» change, «y» yank, «>» and «<» indent, «gu» «gU» «g~» change case (Vim), «=» re-indent (Vim). Doubling an operator («dd», «>>», «gUU») acts on the whole line.
+
+# Indent and unindent a line
+G: Shift a line by one shiftwidth.
+S:
+```
+indent me
+```
+- Type «:set shiftwidth=4 expandtab» and press «Enter».
+- Press «>>», then «>>», then «<<».
+O:
+```
+    indent me
+```
+R: Each «>>» adds 4 spaces and «<<» removes 4. «expandtab» is Vim; classic vi inserts a Tab once the indent reaches 'tabstop'.
+
+# Indent several lines with a motion
+G: Indent the current and next lines.
+S:
+```
+a
+b
+c
+```
+- With shiftwidth=4 and expandtab set, on line 1 type «>j».
+O:
+```
+    a
+    b
+c
+```
+R: «>j» covers the current line and the one below. «3>>» would indent all three.
+
+# Indent a paragraph
+G: Combine «>» with «}».
+S:
+```
+para line 1
+para line 2
+
+untouched
+```
+- On line 1 type «>}».
+O:
+```
+    para line 1
+    para line 2
+
+untouched
+```
+
+# Change case with gU and gu [Vim]
+G: Upper- and lower-case a word.
+S:
+```
+hello world
+```
+- Cursor on «h». Type «gUw».
+- Type «w», then «gUe», then «guu».
+R: After «gUw»: «HELLO world». After «gUe»: «HELLO WORLD». «guu» lower-cases the whole line: «hello world».
+
+# Toggle the case of a whole line [Vim]
+G: Use «g~~».
+S:
+```
+Hello World
+```
+- Type «g~~».
+O:
+```
+hELLO wORLD
+```
+
+# Delete up to a search match
+G: Use a search as the motion.
+S:
+```
+alpha beta gamma delta
+```
+- Cursor on «a» of «alpha». Type «d/gamma» and press «Enter».
+O:
+```
+gamma delta
+```
+
+# Delete through a character
+G: Use «df».
+S:
+```
+one, two
+```
+- Cursor on «o». Type «df,».
+O:
+```
+ two
+```
+R: «f» is inclusive, so the comma is deleted too. «dt,» would have kept it.
+
+# Delete the current and next line with dj
+G: Use a line motion with an operator.
+- Open motion.txt, cursor on line 2. Type «dj».
+O:
+```
+The quick brown fox
+five dozen liquor jugs.
+```
+R: Up/down motions are linewise, so whole lines are deleted.
+
+# Change to the end of the sentence
+G: Use «c)».
+S:
+```
+I like tea. You like coffee.
+```
+- Cursor on «t» of «tea». Type «c)», then «milk. », then press «Esc».
+O:
+```
+I like milk. You like coffee.
+```
+
+# Re-indent code with = [Vim]
+G: Let Vim fix indentation.
+S:
+```
+int main() {
+int x = 1;
+if (x) {
+return x;
+}
+}
+```
+- Type «:set cindent shiftwidth=4 expandtab» and press «Enter».
+- Type «gg=G».
+O:
+```
+int main() {
+    int x = 1;
+    if (x) {
+        return x;
+    }
+}
+```
+
+# Yank to the end of the line
+G: Copy part of a line and paste it elsewhere.
+S:
+```
+key: value
+other:
+```
+- Cursor on «v» of «value» (type «fv»). Type «y$».
+- Press «j», «$», «a», «Space», «Esc» then «p».
+O:
+```
+key: value
+other: value
+```
+
+# Understand inclusive and exclusive motions
+G: Predict what an operator will touch.
+S:
+```
+abcdef
+```
+- Cursor on «a». Type «dfd» and note the result, then «u».
+- Type «dtd» and note the result, then «u».
+- Type «d$» and note the result.
+R: «dfd» leaves «ef» (inclusive). «dtd» leaves «def» (exclusive). «d$» leaves an empty line. Knowing which motions are inclusive avoids off-by-one surprises.
+
+== Yank and put
+> «y» copies (yanks), «p» puts after the cursor, «P» puts before it. A yanked line is put as a new line; a yanked word is put inside the line.
+
+# Duplicate a line
+G: Copy and paste a whole line.
+S:
+```
+item
+```
+- Type «yy», then «p».
+O:
+```
+item
+item
+```
+
+# Put above the current line
+G: Use «P» for linewise text.
+S:
+```
+first
+second
+```
+- On line 2 type «yy», then «k», then «P».
+O:
+```
+second
+first
+second
+```
+
+# Copy a block of lines to the end
+G: Yank with a count and paste at the bottom.
+- Open motion.txt, line 1. Type «2yy», then «G», then «p».
+O:
+```
+The quick brown fox
+jumps over the lazy dog.
+Pack my box with
+five dozen liquor jugs.
+The quick brown fox
+jumps over the lazy dog.
+```
+
+# Yank a word and put it inside a line
+G: See characterwise put.
+S:
+```
+hello world
+```
+- Cursor on «h». Type «ye».
+- Type «A», «Space», «Esc», then «p».
+O:
+```
+hello world hello
+```
+
+# Move a line with dd and p
+G: Cut and paste a line to a new place.
+S:
+```
+c
+a
+b
+```
+- On line 1 type «dd», «j», «p».
+O:
+```
+a
+b
+c
+```
+
+# Put several copies
+G: Use a count with put.
+S:
+```
+ha
+```
+- Type «yy», then «3p».
+O:
+```
+ha
+ha
+ha
+ha
+```
+
+# Put and move past the text [Vim]
+G: Use «gp» to keep pasting in sequence.
+S:
+```
+row
+```
+- Type «yy», then «gp», «gp».
+R: Three «row» lines; after each «gp» the cursor is on the line below the pasted text, so the next paste continues downwards.
+
+# Yank a whole line with Y
+G: Know what Y does.
+S:
+```
+copy this line
+```
+- Type «Y», then «p».
+O:
+```
+copy this line
+copy this line
+```
+N: In Vim and vi «Y» is «yy». In Neovim «Y» is «y$» (yank to end of line).
+
+# Yank to a character
+G: Copy a fragment with «yt».
+S:
+```
+user@example.com
+```
+- Cursor on «u». Type «yt@», then «$», then «p».
+O:
+```
+user@example.comuser
+```
+
+# Paste with matching indentation [Vim]
+G: Use «]p» to adjust the indent of a pasted line.
+S:
+```
+def f():
+    pass
+print("x")
+```
+- On line 3 type «yy», then «k» (to the indented «pass» line), then «]p».
+O:
+```
+def f():
+    pass
+    print("x")
+print("x")
+```
+
+== Searching
+> «/text» searches forward, «?text» backward, «n» repeats, «N» repeats the other way.
+> Practice file search.txt:
+```
+apple pie
+banana split
+apple crumble
+cherry tart
+Apple juice
+```
+
+# Search forward with /
+G: Find the next occurrence of a word.
+- Open search.txt, cursor on line 1. Type «/apple» and press «Enter».
+R: The cursor lands on line 3, «apple crumble». The search starts after the cursor, so line 1's match is skipped.
+
+# Repeat a search with n and N
+G: Cycle through matches.
+- After the previous exercise press «n», then «N».
+R: «n» wraps to line 1 (Vim shows «search hit BOTTOM, continuing at TOP»); «N» goes back to line 3. «Apple» on line 5 is not matched: searches are case-sensitive by default.
+
+# Search backwards with ?
+G: Look upwards.
+- Press «G», type «?banana» and press «Enter».
+R: The cursor lands on line 2. After a «?» search, «n» keeps going upwards.
+
+# Search for the word under the cursor [Vim]
+G: Use «*» and «#».
+- On line 1, cursor on «apple», press «*», then «#».
+R: «*» jumps to the next whole-word «apple» (line 3); «#» jumps back. The pattern used is «\<apple\>».
+
+# Ignore case while searching
+G: Match «Apple» and «apple».
+- Type «:set ignorecase» and press «Enter».
+- Press «gg», type «/apple» and press «Enter», then «n» «n».
+R: The matches now visit lines 3, 5, then 1. Turn it off with «:set noignorecase». In Vim you can also add «\c» to a single pattern: «/apple\c».
+
+# Use smartcase [Vim]
+G: Be case-insensitive unless you type a capital.
+- Type «:set ignorecase smartcase» and press «Enter».
+- Search «/apple», then «/Apple».
+R: «/apple» matches all three; «/Apple» matches only line 5 because it contains an upper-case letter.
+
+# Highlight matches [Vim]
+G: See every match at once.
+- Type «:set hlsearch incsearch» and press «Enter».
+- Type «/an» slowly, then press «Enter».
+- Type «:nohlsearch» and press «Enter».
+R: With 'incsearch' the cursor jumps as you type; with 'hlsearch' every «an» (banana) is highlighted. «:noh» clears the highlight until the next search.
+
+# Land at the end of a match [Vim]
+G: Use a search offset.
+- Type «/tart/e» and press «Enter».
+R: The cursor lands on the final «t» of «tart» instead of the first. Classic vi supports line offsets only, such as «/tart/+1».
+
+# Change matches one by one with cgn [Vim]
+G: Combine search, change and dot.
+- Press «gg». Type «/apple» and press «Enter».
+- Type «cgn», then «pear», then press «Esc».
+- Press «.».
+O:
+```
+pear pie
+banana split
+pear crumble
+cherry tart
+Apple juice
+```
+R: «gn» selects the next match, so «.» changes the following one. Press «n» to skip a match you want to keep.
+
+# Reuse previous searches
+G: Use the search history.
+- Type «/», then press the «Up» arrow a few times, then «Enter».
+R: Earlier patterns are recalled. In Vim, typing the start of a pattern before pressing «Up» filters the history.
+
+== Visual mode [Vim]
+> Select first, then act. «v» selects characters, «V» whole lines, «Ctrl-V» a rectangular block. Visual mode is Vim; classic vi has none.
+
+# Select characters and delete them [Vim]
+G: Use «v» with a motion.
+S:
+```
+keep REMOVE keep
+```
+- Put the cursor on «R» («fR»). Press «v», then «e», then «d».
+O:
+```
+keep  keep
+```
+
+# Select lines and indent them [Vim]
+G: Use «V» with «>».
+S:
+```
+one
+two
+three
+```
+- With shiftwidth=4 expandtab, on line 1 press «V», «j», then «>».
+O:
+```
+    one
+    two
+three
+```
+
+# Insert a prefix on several lines [Vim]
+G: Comment out a block with «Ctrl-V» and «I».
+S:
+```
+alpha
+beta
+gamma
+```
+- On «a» of line 1 press «Ctrl-V», then «2j», then «I».
+- Type «// » and press «Esc».
+O:
+```
+// alpha
+// beta
+// gamma
+```
+R: The text appears on the first line while you type and on all lines after «Esc».
+
+# Append to the end of ragged lines [Vim]
+G: Use «Ctrl-V», «$» and «A».
+S:
+```
+a
+bbb
+cc
+```
+- On line 1 press «Ctrl-V», «2j», «$», then «A», type «;», press «Esc».
+O:
+```
+a;
+bbb;
+cc;
+```
+
+# Delete a column [Vim]
+G: Remove a rectangular block.
+S:
+```
+1. apple
+2. bread
+3. cheese
+```
+- On «1» press «Ctrl-V», «2j», «2l», then «d».
+O:
+```
+apple
+bread
+cheese
+```
+
+# Reselect the last selection [Vim]
+G: Use «gv».
+- Select two lines with «Vj», press «Esc», move away.
+- Press «gv».
+R: The same two lines are highlighted again, ready for another operator.
+
+# Move to the other end of a selection [Vim]
+G: Grow a selection from both sides.
+- Press «v», «3l» to select four characters. Press «o», then «h».
+R: «o» moves the cursor to the start of the selection, and «h» grows it one character to the left.
+
+# Change case of a selection [Vim]
+G: Use «U», «u» and «~» on a selection.
+S:
+```
+make this loud
+```
+- Cursor on «t». Press «v», «e», «U».
+O:
+```
+make THIS loud
+```
+
+# Overwrite a selection with one character [Vim]
+G: Mask text with «r».
+S:
+```
+password: hunter2
+```
+- Cursor on «h». Press «v», «e», then «r», «*».
+O:
+```
+password: *******
+```
+
+# Replace a selection with a register [Vim]
+G: Paste over selected text.
+S:
+```
+new old
+```
+- Cursor on «n». Type «yw» (yanks «new »). Press «w», then «v», «e», «p».
+O:
+```
+new new
+```
+R: The selection «old» is replaced by the yanked «new » (with its space). The replaced text goes into the unnamed register.
+
+# Join selected lines [Vim]
+G: Use «J» on a selection.
+S:
+```
+one
+two
+three
+four
+```
+- On line 1 press «V», «2j», «J».
+O:
+```
+one two three
+four
+```
+
+# Run an ex command on a selection [Vim]
+G: See the «'<,'>» range.
+S:
+```
+a1
+a2
+a3
+a4
+```
+- On line 2 press «V», «j», then «:». The command line shows «:'<,'>».
+- Type «s/a/b/» and press «Enter».
+O:
+```
+a1
+b2
+b3
+a4
+```
+
+== Substitution with :s
+> «:s/old/new/» replaces on one line. Add «g» for every match on the line, «%» for every line, «c» to confirm each one.
+> Practice text:
+```
+the cat sat on the mat
+the cat ate the rat
+```
+
+# Replace the first match on a line
+G: Run the simplest substitute.
+- On line 1 type «:s/cat/dog/» and press «Enter».
+O:
+```
+the dog sat on the mat
+the cat ate the rat
+```
+
+# Replace every match on a line
+G: Use the «g» flag.
+- On line 1 type «:s/the/a/g» and press «Enter».
+O:
+```
+a cat sat on a mat
+the cat ate the rat
+```
+
+# Replace in the whole file
+G: Use the «%» range.
+- Type «:%s/cat/dog/g» and press «Enter».
+O:
+```
+the dog sat on the mat
+the dog ate the rat
+```
+
+# Confirm each replacement
+G: Use the «c» flag.
+- Type «:%s/the/THE/gc» and press «Enter».
+- Answer «y», «n», «y», «n».
+O:
+```
+THE cat sat on the mat
+THE cat ate the rat
+```
+R: For each highlighted match you can also press «a» (all remaining), «q» (quit) or «l» (this one, then quit).
+
+# Replace on a range of lines
+G: Give «:s» explicit line numbers.
+- Type «:1,2s/at/AT/g» and press «Enter».
+O:
+```
+the cAT sAT on the mAT
+the cAT ATe the rAT
+```
+
+# Repeat the last substitute with &
+G: Re-run «:s» on another line.
+- On line 1 type «:s/cat/dog/» and press «Enter».
+- Press «j», then «&».
+O:
+```
+the dog sat on the mat
+the dog ate the rat
+```
+R: «&» repeats the last «:s» on the current line without flags. In Vim, «g&» repeats it on every line with the same flags.
+
+# Use the last search as the pattern
+G: Leave the pattern empty.
+- Type «/rat» and press «Enter» (cursor moves to line 2).
+- Type «:s//mouse/» and press «Enter».
+O:
+```
+the cat sat on the mat
+the cat ate the mouse
+```
+
+# Use a different delimiter
+G: Avoid escaping slashes in paths.
+S:
+```
+PATH=/usr/local/bin
+```
+- Type «:s#/usr/local#/opt#» and press «Enter».
+O:
+```
+PATH=/opt/bin
+```
+
+# Reuse the match with &
+G: Wrap the matched text.
+- On line 1 type «:s/cat/[&]/» and press «Enter».
+O:
+```
+the [cat] sat on the mat
+the cat ate the rat
+```
+R: In the replacement, «&» stands for the whole match. Type «\&» for a literal ampersand.
+
+# Capitalise words in the replacement
+G: Use «\u» to upper-case the next character.
+S:
+```
+john smith
+```
+- Type «:s/[a-z][a-z]*/\u&/g» and press «Enter».
+O:
+```
+John Smith
+```
+R: «\u» upper-cases one character, «\U» everything until «\E», «\l» and «\L» lower-case. In Vim «:s/\w\+/\u&/g» is shorter.
+
+# Count matches without changing anything [Vim]
+G: Use the «n» flag.
+- Type «:%s/the//gn» and press «Enter».
+R: The bottom line reports «4 matches on 2 lines» and the buffer is unchanged.
+
+# Remove trailing whitespace [Vim]
+G: Clean line ends across a file.
+- Add a few spaces to the end of each practice line.
+- Type «:%s/\s\+$//e» and press «Enter».
+R: All trailing spaces and tabs are removed. The «e» flag suppresses the error when a line has none.
+
+# Split a line at every comma [Vim]
+G: Insert line breaks with «\r».
+S:
+```
+a, b, c
+```
+- Type «:s/, /\r/g» and press «Enter».
+O:
+```
+a
+b
+c
+```
+R: In the replacement «\r» inserts a line break («\n» would insert a NUL). In classic vi type «Ctrl-V Enter» instead.
+
+== Marks and jumps
+> «ma» sets mark a at the cursor. «'a» jumps to that line, «`a» to the exact character. Marks also work as ranges and motions.
+
+# Set a mark and jump back to it
+G: Bookmark a place in a file.
+- In nums.txt type «:50» «Enter», then «ma».
+- Press «G», then «'a».
+R: The cursor returns to line 50. «`a» would return to the exact column too.
+
+# Jump back to where you were
+G: Use the «''» jump.
+- In nums.txt press «gg», then «G», then «''» (two single quotes).
+R: «''» toggles between the last two jump positions (line 1 and line 200).
+
+# Delete from a mark to the cursor
+G: Use a mark as a motion.
+- In nums.txt go to line 10, type «ma». Go to line 15 with «:15».
+- Type «d'a».
+R: Lines 10 to 15 are deleted (linewise). Line 9 is now followed by «16».
+
+# Yank between a mark and the cursor characterwise
+G: Use the backtick form of a mark.
+S:
+```
+start [copy this part] end
+```
+- Put the cursor on «[» («f[») and type «ma». Move to «]» («f]»).
+- Type «y`a», then «$», then «p».
+R: «y`a» yanks «[copy this part» (from the mark up to, not including, the cursor). It is pasted at the end of the line.
+
+# Use marks as a range
+G: Run an ex command between two marks.
+- In nums.txt set «ma» on line 20 and «mb» on line 25.
+- Type «:'a,'bd» and press «Enter».
+R: Lines 20 to 25 are deleted.
+
+# List your marks [Vim]
+G: See where marks point.
+- Set a few marks, then type «:marks» and press «Enter».
+R: A table lists each mark with its line, column and text. Special marks such as «'» (last jump) and «.» (last change) also appear.
+
+# Jump to the last change [Vim]
+G: Use the automatic «.» mark.
+- Make a change somewhere in nums.txt, move away with «gg».
+- Type «`.».
+R: The cursor returns to the last changed position. «`^» goes to where Insert mode was last left.
+
+# Mark a position in another file [Vim]
+G: Use an upper-case (file) mark.
+- In three.txt type «mT». Type «:e nums.txt».
+- Type «'T».
+R: Vim switches back to three.txt at the marked line. Upper-case marks remember the file as well as the position, even after restarting Vim (with viminfo).
+
+# Walk the jump list [Vim]
+G: Go back and forward through jumps.
+- In nums.txt type «:100», «G», «gg» (each is a jump).
+- Press «Ctrl-O» twice, then «Ctrl-I».
+R: «Ctrl-O» goes back to line 200 then line 100; «Ctrl-I» goes forward to 200 again. «:jumps» lists the history.

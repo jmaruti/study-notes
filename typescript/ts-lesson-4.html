@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #4: Arrays, tuples, and readonly</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Claude: Daily TypeScript lesson - #4: Arrays, tuples, and <code>readonly</code></h1>
+
+<h2>Goal</h2>
+<p>By the end you can choose between arrays and tuples, return multiple values as a labeled tuple, and use <code>readonly</code> parameters so functions can't mutate the caller's data.</p>
+
+<h2>Explanation</h2>
+<p>An array type (<code>string[]</code>, or the same thing spelled <code>Array&lt;string&gt;</code>) means "any length, one element type". A tuple (<code>[string, number]</code>) means "fixed positions, each with its own type", which is how you type small multi-value returns like React's <code>useState</code> or a <code>[succeeded, failed]</code> split of an SQS batch.</p>
+<p>Tuples can have labels (<code>[succeeded: string[], failed: string[]]</code>) that show up in IntelliSense, plus optional (<code>?</code>) and rest (<code>...string[]</code>) elements.</p>
+<p>TypeScript never infers a tuple from a plain array literal: <code>["001A", 42]</code> becomes <code>(string | number)[]</code>. You get a tuple from an annotation, a declared return type, or <code>as const</code>.</p>
+<p><code>readonly string[]</code> (also <code>ReadonlyArray&lt;string&gt;</code>) removes <code>push</code>, <code>sort</code>, <code>splice</code> and index assignment from the type. Use it on parameters by default: callers can pass mutable or readonly arrays, and the signature documents that you won't modify their data.</p>
+
+<h2>Example</h2>
+<pre><code>// Two spellings, same type.
+const ids: string[] = ["001A", "001B", "001C"];
+const counts: Array&lt;number&gt; = [3, 5];
+
+// readonly param: the function promises not to mutate the caller's array.
+function total(values: readonly number[]): number {
+  // values.push(1); // error: Property 'push' does not exist on type 'readonly number[]'
+  return values.reduce((sum, v) =&gt; sum + v, 0);
+}
+
+// Labeled tuple: fixed length, a type per position, names show in IntelliSense.
+type BatchResult = [succeeded: string[], failed: string[]];
+
+function partition(recordIds: readonly string[], isOk: (id: string) =&gt; boolean): BatchResult {
+  const ok: string[] = [];
+  const bad: string[] = [];
+  for (const id of recordIds) (isOk(id) ? ok : bad).push(id);
+  return [ok, bad];
+}
+const [succeeded, failed] = partition(ids, (id) =&gt; id.endsWith("A"));
+console.log(succeeded.length, failed.length, total(counts));
+
+// Rest elements: a fixed head followed by any number of tags.
+type LogLine = [level: "info" | "error", message: string, ...tags: string[]];
+const line: LogLine = ["error", "SOQL limit hit", "apex", "governor"];
+
+const loose = ["001A", 42];                       // inferred (string | number)[], NOT a tuple
+const pair: readonly [string, number] = ["001A", 42];
+// pair[0] = "x"; // error: Cannot assign to '0' because it is a read-only property
+const firstId = ids[0]; // string | undefined with noUncheckedIndexedAccess
+console.log(line[1], loose.length, pair[1], firstId ?? "none");</code></pre>
+<p>Verified with <code>npx tsc --strict --noEmit</code> and with <code>--noUncheckedIndexedAccess</code> added (TypeScript 7.0.2). The commented-out lines were checked separately and produce the errors shown.</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>Write <code>minMax(values: readonly number[]): [min: number, max: number] | undefined</code> for a list of Lambda durations. Requirements:</p>
+<ol>
+<li>Return <code>undefined</code> for an empty array.</li>
+<li>First try calling <code>values.sort()</code> directly and note the error, then fix it without changing the parameter type.</li>
+<li>Call it with <code>const durationsMs = [120, 87, 430, 95] as const;</code>, destructure the result into <code>min</code>/<code>max</code>, and print both.</li>
+<li>Compile with <code>npx tsc --strict --noUncheckedIndexedAccess --noEmit minmax.ts</code>.</li>
+</ol>
+<p>Expected outcome: step 2 fails with <code>TS2339: Property 'sort' does not exist on type 'readonly number[]'</code>; the final version compiles cleanly, prints <code>min 87ms, max 430ms</code>, and <code>durationsMs[0]</code> is still <code>120</code>.</p>
+
+<h2>Watch out</h2>
+<p><code>readonly</code> is shallow and compile-time only. <code>readonly string[][]</code> stops you replacing the inner arrays, but <code>rows[0]?.push("x")</code> still compiles, because the inner arrays are ordinary <code>string[]</code>. Nothing is frozen at runtime either: plain JS callers (or a cast) can still mutate the array. For deep immutability use <code>as const</code> on literals or <code>readonly</code> at every level, and <code>Object.freeze</code> if you need a runtime guarantee.</p>
+
+<h2>Tomorrow</h2>
+<p>#5: Object types: interfaces vs type aliases, optional and readonly properties.</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>function minMax(values: readonly number[]): [min: number, max: number] | undefined {
+  if (values.length === 0) return undefined;
+  // values.sort(); // error: Property 'sort' does not exist on type 'readonly number[]'
+  const sorted = [...values].sort((a, b) =&gt; a - b); // copy, then sort the copy
+  const min = sorted[0];
+  const max = sorted[sorted.length - 1];
+  if (min === undefined || max === undefined) return undefined; // satisfies noUncheckedIndexedAccess
+  return [min, max];
+}
+
+const durationsMs = [120, 87, 430, 95] as const;
+const range = minMax(durationsMs);
+if (range) {
+  const [min, max] = range;
+  console.log(`min ${min}ms, max ${max}ms`);
+}
+console.log(durationsMs[0]); // caller's data untouched: still 120</code></pre>
+<p>Spreading into a new array gives you a mutable copy you're allowed to sort, so the caller's array stays as it was. The <code>as const</code> tuple is accepted because a readonly tuple is assignable to <code>readonly number[]</code> (it would <em>not</em> be accepted by a plain <code>number[]</code> parameter). The <code>undefined</code> checks are needed because, with <code>noUncheckedIndexedAccess</code>, indexing gives <code>number | undefined</code> even after the length check. Bonus: <code>Math.min(...values)</code> works too, but returns <code>Infinity</code> for an empty array rather than signalling it in the type.</p>
+</div>
+</div>
+</body>
+</html>

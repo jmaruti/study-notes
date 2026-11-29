@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #3: Primitive types, literal types, and as const</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Claude: Daily TypeScript lesson - #3: Primitive types, literal types, and <code>as const</code></h1>
+
+<h2>Goal</h2>
+<p>By the end you can predict when TypeScript keeps a literal type like <code>"POST"</code> and when it widens it to <code>string</code>, and you can use <code>as const</code> to keep config objects and lookup arrays precise.</p>
+
+<h2>Explanation</h2>
+<p>The primitives are the ones you know from JS (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>bigint</code>, <code>symbol</code>, <code>null</code>, <code>undefined</code>). Each also has <em>literal</em> subtypes: <code>"POST"</code> is a type with exactly one value.</p>
+<p>Inference decides between them by mutability. A <code>const</code> binding can never change, so it keeps the literal type. A <code>let</code>, or a property of an object literal, could be reassigned, so TS <em>widens</em> it to <code>string</code>/<code>number</code>.</p>
+<p>That widening is why a config object like <code>{ method: "POST" }</code> suddenly won't fit a <code>"GET" | "POST"</code> parameter. <code>as const</code> turns widening off for the whole expression: every literal stays literal, every property becomes <code>readonly</code>, and arrays become readonly tuples.</p>
+<p>The best use: write a list of values once with <code>as const</code> and derive the union type from it with <code>(typeof ARR)[number]</code>. Then the runtime list (for validation, picklists, CDK allowed values) and the compile-time type can't drift apart.</p>
+
+<h2>Example</h2>
+<pre><code>// Primitives: string, number, boolean, bigint, symbol, null, undefined.
+const apiVersion = "v62.0";   // const =&gt; literal type "v62.0"
+let region = "us-east-1";     // let =&gt; widened to string (it may be reassigned)
+region = "eu-west-1";
+
+// Object properties are mutable, so their literals widen too.
+const loose = { method: "POST", retries: 3 };          // { method: string; retries: number }
+const exact = { method: "POST", retries: 3 } as const; // { readonly method: "POST"; readonly retries: 3 }
+
+type HttpMethod = "GET" | "POST" | "PATCH";
+function call(method: HttpMethod, path: string): string {
+  return `${method} /services/data/${apiVersion}${path} (${region})`;
+}
+// call(loose.method, "/sobjects"); // error: 'string' is not assignable to 'HttpMethod'
+console.log(call(exact.method, "/sobjects"), loose.retries);
+
+// `as const` on an array =&gt; readonly tuple of literals; derive the union from it.
+const STAGES = ["Prospecting", "Negotiation", "Closed Won", "Closed Lost"] as const;
+type Stage = (typeof STAGES)[number]; // "Prospecting" | "Negotiation" | "Closed Won" | "Closed Lost"
+
+function isStage(s: string): s is Stage {
+  return (STAGES as readonly string[]).includes(s); // widen for the lookup only
+}
+const incoming: string = "Closed Won";
+if (isStage(incoming)) console.log(`valid stage: ${incoming}`);</code></pre>
+<p>Verified with <code>npx tsc --strict --noEmit</code> (TypeScript 7.0.2). <code>typeof</code>/indexed access and type guards get their own lessons (#12 and #8); here they just show the payoff.</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>Save this as <code>logger.ts</code> and run <code>npx tsc --strict --noEmit logger.ts</code>. It fails with <code>TS2345: Argument of type 'string' is not assignable to parameter of type 'LogLevel'</code>.</p>
+<pre><code>const LOG_LEVELS = ["debug", "info", "warn", "error"];
+type LogLevel = "debug" | "info" | "warn" | "error"; // duplicated by hand
+
+function log(level: LogLevel, msg: string): void {
+  console.log(`[${level}] ${msg}`);
+}
+
+const defaults = { level: "info", sampleRate: 0.1 };
+log(defaults.level, "cold start");
+console.log(LOG_LEVELS.length);</code></pre>
+<ol>
+<li>Make it compile without changing <code>log</code> and without any cast other than <code>as const</code>.</li>
+<li>Remove the duplication: derive <code>LogLevel</code> from <code>LOG_LEVELS</code>.</li>
+<li>Add the line <code>defaults.sampleRate = 1;</code> and confirm it is now rejected.</li>
+</ol>
+<p>Expected outcome: zero errors for steps 1-2 (hovering <code>LogLevel</code> shows the four-member union), and step 3 fails with <code>TS2540: Cannot assign to 'sampleRate' because it is a read-only property</code>.</p>
+
+<h2>Watch out</h2>
+<p><code>as const</code> makes arrays <code>readonly</code>, and a readonly array is <em>not</em> assignable to a mutable <code>string[]</code> parameter (TS can't let a callee <code>push</code> into it). If a helper should accept your constant lists, type its parameter as <code>readonly string[]</code>. The same issue appears in reverse with <code>.includes</code>: <code>STAGES.includes(someString)</code> is rejected because the tuple only accepts its own literals, hence the widening cast in the example's type guard.</p>
+
+<h2>Tomorrow</h2>
+<p>#4: Arrays, tuples, and <code>readonly</code>.</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;
+type LogLevel = (typeof LOG_LEVELS)[number]; // derived: one source of truth
+
+function log(level: LogLevel, msg: string): void {
+  console.log(`[${level}] ${msg}`);
+}
+
+const defaults = { level: "info", sampleRate: 0.1 } as const;
+log(defaults.level, "cold start"); // defaults.level is "info", not string
+console.log(LOG_LEVELS.length);
+// defaults.sampleRate = 1; // TS2540: Cannot assign to 'sampleRate' because it is a read-only property.</code></pre>
+<p><code>as const</code> on <code>defaults</code> stops <code>level</code> from widening to <code>string</code>, so it fits <code>LogLevel</code>. As a side effect it also makes <code>sampleRate</code> readonly (and typed as the literal <code>0.1</code>). On <code>LOG_LEVELS</code> it produces a readonly tuple whose element type, <code>(typeof LOG_LEVELS)[number]</code>, is exactly the union. Add a <code>"trace"</code> level to the array and the type updates with it.</p>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #6: Union types and narrowing (typeof, in, equality)</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; margin: 8px 0; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; }
+  th { background: #f3f5f7; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Claude: Daily TypeScript lesson - #6: Union types and narrowing (typeof, in, equality)</h1>
+
+<h2>Goal</h2>
+<p>By the end you can accept a value that could be one of several types, such as a Lambda event that is either an SQS batch or an HTTP request, and use <code>typeof</code>, <code>in</code> and equality checks so TypeScript knows which type you have in each branch.</p>
+
+<h2>Explanation</h2>
+<p>A union <code>A | B</code> means "one of these". Until you check which one, you can only use the members they all share. <em>Narrowing</em> is TypeScript following your ordinary runtime checks through the control flow. After a check, the variable has a smaller type inside that branch, and the members you ruled out are removed for the code that follows.</p>
+<table>
+<thead><tr><th>Check</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td><code>typeof x === "string"</code></td><td>primitives: string, number, boolean, bigint, symbol, undefined, function</td></tr>
+<tr><td><code>"Records" in x</code></td><td>object shapes told apart by a key that only one of them has</td></tr>
+<tr><td><code>x === null</code>, <code>x === "draft"</code></td><td>removing <code>null</code>/<code>undefined</code>, or matching literal members</td></tr>
+<tr><td><code>Array.isArray(x)</code>, <code>x instanceof Error</code></td><td>arrays and class instances</td></tr>
+</tbody>
+</table>
+<p>An early <code>return</code> narrows everything below it too. That's why the last line of a function often needs no check at all.</p>
+
+<h2>Example</h2>
+<pre><code>// Two event shapes a Lambda might receive: SQS batch or API Gateway request.
+interface SqsEvent { Records: { body: string }[] }
+interface HttpEvent { httpMethod: string; body: string | null }
+type Incoming = SqsEvent | HttpEvent;
+
+function bodies(evt: Incoming): string[] {
+  if ("Records" in evt) {
+    return evt.Records.map((r) =&gt; r.body); // `in` narrowed evt to SqsEvent
+  }
+  // Only HttpEvent is left here.
+  return evt.body === null ? [] : [evt.body]; // equality check removes null
+}
+
+function pageSize(raw: string | number | undefined): number {
+  if (typeof raw === "number") return raw;                      // raw: number
+  if (typeof raw === "string") return Number.parseInt(raw, 10); // raw: string
+  return 200;                                                   // raw: undefined
+}
+
+console.log(bodies({ Records: [{ body: "a" }, { body: "b" }] })); // [ 'a', 'b' ]
+console.log(bodies({ httpMethod: "POST", body: null }));          // []
+console.log(pageSize("50"), pageSize(0), pageSize(undefined));    // 50 0 200</code></pre>
+<p>Checked with <code>npx tsc --strict --noUncheckedIndexedAccess --noEmit</code> (TypeScript 7.0.2) and run with Node. The output matches the comments.</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>A payments API sends amounts in several forms. Write <code>formatAmount(v: Amount): string</code> for:</p>
+<pre><code>type Amount =
+  | number                                // dollars, e.g. 12
+  | string                                // dollars as text, e.g. "7.5"
+  | { amount: number; currency: string }  // explicit currency
+  | { cents: number }                     // integer cents, USD
+  | null;                                 // missing</code></pre>
+<p>Use each of equality, <code>typeof</code> and <code>in</code> once, and use no type assertions (<code>as</code>). The last <code>return</code> should need no check.</p>
+<p>Expected outcome: <code>12</code> becomes <code>USD 12.00</code>, <code>"7.5"</code> becomes <code>USD 7.50</code>, <code>{ amount: 9, currency: "EUR" }</code> becomes <code>EUR 9.00</code>, <code>{ cents: 1999 }</code> becomes <code>USD 19.99</code>, and <code>null</code> becomes <code>n/a</code>. It must compile under <code>--strict</code>.</p>
+
+<h2>Watch out</h2>
+<p>Narrowing by truthiness (<code>if (!raw) return 200;</code>) looks tidy, but it also catches <code>0</code>, <code>""</code> and <code>NaN</code>, not just <code>undefined</code>. TypeScript accepts it without complaint, so a caller asking for <code>pageSize(0)</code> silently gets 200. (I compiled this version, and it returns 200 for 0.) When a valid value can be falsy, check exactly what you mean: <code>raw === undefined</code>, or <code>raw == null</code> to catch both null and undefined. A related trap: <code>typeof x === "object"</code> is also true for <code>null</code>, so check for null first.</p>
+
+<h2>Tomorrow</h2>
+<p>#7: Discriminated unions and exhaustive checks with <code>never</code>.</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>type Amount =
+  | number
+  | string
+  | { amount: number; currency: string }
+  | { cents: number }
+  | null;
+
+function formatAmount(v: Amount): string {
+  if (v === null) return "n/a";                                  // equality
+  if (typeof v === "number") return `USD ${v.toFixed(2)}`;       // typeof
+  if (typeof v === "string") return `USD ${Number(v).toFixed(2)}`;
+  if ("cents" in v) return `USD ${(v.cents / 100).toFixed(2)}`;  // in
+  return `${v.currency} ${v.amount.toFixed(2)}`;                 // only { amount, currency } left
+}
+
+console.log(formatAmount(12));                             // USD 12.00
+console.log(formatAmount("7.5"));                          // USD 7.50
+console.log(formatAmount({ amount: 9, currency: "EUR" })); // EUR 9.00
+console.log(formatAmount({ cents: 1999 }));                // USD 19.99
+console.log(formatAmount(null));                           // n/a</code></pre>
+<p>Order matters. The null check has to come before <code>in</code>, because <code>"cents" in null</code> is a compile error (and a runtime <code>TypeError</code>). Once null, number and string are ruled out, only the two object shapes are left, and <code>in</code> tells them apart. The final line type-checks with no check because one member remains. Tomorrow's lesson replaces this kind of key-sniffing with an explicit <code>kind</code> field.</p>
+</div>
+</div>
+</body>
+</html>

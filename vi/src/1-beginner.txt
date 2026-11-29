@@ -1,0 +1,941 @@
+=== Beginner
+> Get comfortable inside the editor: start it, leave it, switch modes, move around, type, delete, undo and save.
+
+== Opening and quitting
+> vi starts in Normal mode, where keys are commands, not text. These exercises make sure you can always get in and, more importantly, get out.
+
+# Open vi on a new file
+G: Start the editor with a file name that does not exist yet.
+- In your terminal type «vi notes.txt» and press «Enter».
+- Look at the left edge of the screen and at the bottom line.
+R: The screen is empty except for a column of «~» characters (lines past the end of the file). The bottom line shows «"notes.txt" [New]» (Vim) or «"notes.txt" [New file]» (classic vi).
+
+# Quit when nothing has changed
+G: Leave the editor cleanly.
+- Open «vi notes.txt».
+- Type «:q» and press «Enter».
+R: You are back at the shell prompt. No file was created because nothing was written.
+
+# Quit and throw away changes
+G: Learn the "get me out, don't save" command.
+- Open «vi notes.txt».
+- Press «i», type «hello», press «Esc».
+- Type «:q» and press «Enter».
+- Read the error, then type «:q!» and press «Enter».
+R: The first «:q» is refused with «E37: No write since last change (add ! to override)». «:q!» quits and discards «hello».
+
+# Open an existing file
+G: Open a file and read the file information line.
+- In the shell run «printf 'line one\nline two\nline three\n' > three.txt».
+- Run «vi three.txt».
+O:
+```
+line one
+line two
+line three
+~
+~
+"three.txt" 3L, 29B
+```
+N: Vim shows lines and bytes («3L, 29B»); classic vi shows «3 lines, 29 characters». Keep three.txt; later exercises use it.
+
+# Open the file at a given line
+G: Start with the cursor on a chosen line.
+- Run «vi +3 three.txt».
+- Quit with «:q», then run «vi + three.txt».
+R: «+3» puts the cursor on «line three». A bare «+» also opens at the last line.
+
+# Open the file at a pattern
+G: Start with the cursor on the first line that matches a word.
+- Run «vi +/two three.txt».
+R: The cursor is on line 2, «line two».
+
+# Open a file read-only
+G: Look at a file without risk of changing it.
+- Run «view three.txt» (or «vi -R three.txt»).
+- Type «:w» and press «Enter».
+- Quit with «:q».
+R: «:w» is refused: «E45: 'readonly' option is set (add ! to override)». The file is untouched.
+
+# Quit with ZQ and ZZ [Vim]
+G: Use the two-key quit shortcuts.
+- Open «vi notes.txt», press «i», type «draft», press «Esc».
+- Press «Z» then «Q» (capital letters).
+- Open the file again, press «i», type «draft», press «Esc», then press «ZZ».
+- Run «cat notes.txt» in the shell.
+R: «ZQ» quits without saving (same as «:q!»). «ZZ» saves and quits, so «cat» prints «draft». «ZZ» is classic vi; «ZQ» is Vim-only.
+
+# Open the built-in help [Vim]
+G: Find the answer to a command question without leaving the editor.
+- Inside Vim type «:help dd» and press «Enter».
+- Read the top of the help window, then type «:q» and press «Enter».
+- Try «:help :wq» and «:help i_CTRL-W» the same way.
+R: A help window opens above your file at the entry for «dd»; «:q» closes only the help window. Prefixes matter: «i_» means insert-mode keys, «:» means ex commands.
+
+# Run the tutorial [Vim]
+G: Know where the built-in 30-minute lesson lives.
+- In the shell run «vimtutor».
+- Read the first lesson, then quit with «:q!».
+R: vimtutor opens a temporary copy of a lesson file, so nothing you do in it can harm anything.
+
+# Show file information with Ctrl-G
+G: Ask where you are in the file.
+- Open «vi three.txt», press «j» once.
+- Press «Ctrl-G».
+R: The bottom line shows something like «"three.txt" 3 lines --66%--» (Vim also adds «line 2 of 3»). Nothing in the file changes.
+
+== Modes
+> Normal mode is home. Insert mode types text. Command-line mode (after «:» «/» «?») runs commands. «Esc» always takes you back home.
+
+# Enter and leave Insert mode
+G: Feel the difference between Normal and Insert mode.
+- Open «vi modes.txt».
+- Press «i». Look at the bottom line.
+- Type «typing is easy» and press «Esc».
+- Press «x».
+O:
+```
+typing is eas
+```
+R: While inserting, the bottom line shows «-- INSERT --». After «Esc» the cursor sits on the last «y», and «x» (a Normal-mode command) deletes it.
+
+# Escape when you are lost
+G: Learn the universal reset.
+- In any mode, press «Esc» twice.
+- Notice the terminal may beep.
+R: The beep only means "already in Normal mode". Pressing «Esc» extra times is always safe.
+
+# Use Ctrl-[ instead of Esc
+G: Leave Insert mode without reaching for the Esc key.
+- Press «i», type «abc», then press «Ctrl-[».
+R: You are back in Normal mode. «Ctrl-[» sends exactly the same code as «Esc» on every terminal.
+
+# Enter and cancel Command-line mode
+G: See what «:» does and how to back out.
+- In Normal mode press «:».
+- Type «q» but do NOT press «Enter»; press «Esc» instead.
+R: The cursor jumped to the bottom line after «:». «Esc» cancels the command, and you stay in the file.
+
+# Turn on showmode in classic vi
+G: Make the current mode visible on any vi.
+- Type «:set showmode» and press «Enter».
+- Press «i», then «Esc».
+R: The mode name appears on the bottom line. Vim has this on by default; many classic vi builds do not.
+
+# Try Replace mode
+G: Overtype existing text.
+- Put the line «cat dog» in a file and place the cursor on «c».
+- Press «R», type «bat», press «Esc».
+O:
+```
+bat dog
+```
+R: The bottom line showed «-- REPLACE --» while you typed; each key replaced one character.
+
+# Peek at Visual mode [Vim]
+G: Recognise Visual mode so it never surprises you.
+- Press «v» and move with «l» a few times.
+- Press «Esc».
+R: «-- VISUAL --» appears and text highlights while you move. «Esc» drops the selection. Visual mode is covered in Intermediate.
+
+# Run one Normal command from Insert mode [Vim]
+G: Use «Ctrl-O» to jump without leaving Insert mode.
+- On the line «world» press «A» (append at end) and type «!».
+- Press «Ctrl-O», then «0».
+- Type «hello » and press «Esc».
+O:
+```
+hello world!
+```
+R: During «Ctrl-O» the bottom line shows «-- (insert) --»; after one command you are back in Insert mode.
+
+# Toggle line numbers
+G: Change a setting and change it back.
+- Type «:set number» and press «Enter».
+- Type «:set nonumber» and press «Enter».
+- Type «:set number!» and press «Enter» twice.
+R: Numbers appear, disappear, then toggle on and off. «no» turns any boolean option off; the «!» toggle is Vim (classic vi uses «:set invnumber»).
+
+== Basic motion
+> Move with «h» «j» «k» «l» (left, down, up, right) so your fingers never leave the home row.
+> Practice file motion.txt:
+```
+The quick brown fox
+jumps over the lazy dog.
+Pack my box with
+five dozen liquor jugs.
+```
+
+# Move right and down with l and j
+G: Move the cursor without arrow keys.
+- Open motion.txt. The cursor starts on «T» (line 1).
+- Press «l» four times.
+- Press «j» once.
+R: After «llll» the cursor is on «q» of «quick» (column 5). After «j» it is on «s» of «jumps» (line 2, column 5).
+
+# Move left and up with h and k
+G: Return to the start using the other two keys.
+- From the end of the previous exercise, press «k», then press «h» four times.
+R: The cursor is back on «T» at line 1, column 1.
+
+# Jump to the start and end of a line
+G: Use «0» and «$».
+- Put the cursor on line 2.
+- Press «$», then press «0».
+R: «$» lands on the final «.» after «dog». «0» lands on «j» at column 1.
+
+# Jump to the first non-blank character
+G: See the difference between «0» and «^».
+- Make a line «    indented line» (four leading spaces) and put the cursor at its end with «$».
+- Press «0», then press «^».
+R: «0» goes to column 1 (a space). «^» goes to «i», the first non-blank character.
+
+# Jump to the last and first line
+G: Use «G» and «gg».
+- Open motion.txt and press «G».
+- Press «gg».
+- Press «1G».
+R: «G» goes to line 4 («five dozen liquor jugs.»). «gg» and «1G» both return to line 1. «gg» is Vim; «1G» works in every vi.
+
+# Jump to a line number
+G: Go straight to a line by number.
+- Type «3G».
+- Type «:2» and press «Enter».
+R: «3G» puts the cursor on «Pack my box with»; «:2» puts it on «jumps over the lazy dog.».
+
+# Move to the next and previous line start
+G: Use «+», «-» and «Enter».
+- On line 1 press «Enter», then «+», then «-».
+R: «Enter» and «+» move down one line to the first non-blank character; «-» moves up the same way. The cursor ends on line 2, column 1.
+
+# Page through a long file
+G: Scroll by whole and half screens.
+- In the shell run «seq 1 200 > nums.txt», then «vi nums.txt».
+- Press «Ctrl-F», «Ctrl-F», «Ctrl-B».
+- Press «Ctrl-D», then «Ctrl-U».
+R: «Ctrl-F»/«Ctrl-B» move forward/back about one screen (two lines of overlap stay visible). «Ctrl-D»/«Ctrl-U» move half a screen. Keep nums.txt for later exercises.
+
+# Scroll without moving the cursor's line
+G: Nudge the view one line at a time.
+- In nums.txt press «Ctrl-E» five times, then «Ctrl-Y» five times.
+R: The text scrolls up five lines and back. The cursor stays on the same line unless that line would leave the screen.
+
+# Put the current line at the top, middle or bottom
+G: Re-centre the screen around the cursor.
+- In nums.txt type «:100» and press «Enter».
+- Press «zt», then «zz», then «zb».
+R: Line 100 moves to the top, the middle, then the bottom of the window. Classic vi spells these «z Enter», «z.» and «z-»; «zt» «zz» «zb» are Vim.
+
+# Jump to the top, middle or bottom of the screen
+G: Use «H», «M» and «L».
+- In nums.txt press «L», then «M», then «H».
+R: The cursor jumps to the last, middle, then first line visible in the window. The text does not scroll.
+
+# Count words in the file [Vim]
+G: Get a word, line and byte count.
+- Open motion.txt and press «g» then «Ctrl-G».
+R: The bottom line shows something like «Col 1 of 19; Line 1 of 4; Word 1 of 17; Byte 1 of 86».
+
+== Inserting and appending
+> Six ways to start typing: «i» before the cursor, «a» after it, «I» at line start, «A» at line end, «o» new line below, «O» new line above.
+
+# Insert before the cursor with i
+G: Add text in front of the cursor.
+S:
+```
+brown fox
+```
+- Put the cursor on «b».
+- Press «i», type «quick » (with a trailing space), press «Esc».
+O:
+```
+quick brown fox
+```
+R: After «Esc» the cursor moves one character left, onto the space after «quick».
+
+# Append after the cursor with a
+G: Add text after the cursor.
+S:
+```
+helo
+```
+- Put the cursor on the «l» (press «ll» from the start).
+- Press «a», type «l», press «Esc».
+O:
+```
+hello
+```
+
+# Insert at the start of the line with I
+G: Add a prefix to an indented line.
+S:
+```
+    return x
+```
+- Put the cursor anywhere on the line.
+- Press «I», type «// », press «Esc».
+O:
+```
+    // return x
+```
+R: «I» inserts before the first non-blank character, so the indentation is kept.
+
+# Append at the end of the line with A
+G: Add text at the end no matter where the cursor is.
+S:
+```
+Hello
+```
+- Put the cursor on «H».
+- Press «A», type «, world!», press «Esc».
+O:
+```
+Hello, world!
+```
+
+# Open a new line below with o
+G: Add a line under the current one.
+S:
+```
+first
+third
+```
+- Put the cursor on line 1.
+- Press «o», type «second», press «Esc».
+O:
+```
+first
+second
+third
+```
+
+# Open a new line above with O
+G: Add a line over the current one.
+S:
+```
+b
+c
+```
+- Put the cursor on line 1.
+- Press «O», type «a», press «Esc».
+O:
+```
+a
+b
+c
+```
+
+# Insert text several times with a count
+G: Repeat typed text with a count before «i».
+- On an empty line type «3i», then type «ab», then press «Esc».
+O:
+```
+ababab
+```
+R: Nothing appears to repeat until you press «Esc»; then the insert is repeated to make three copies.
+
+# Open several lines at once [Vim]
+G: Use a count with «o».
+- On an empty buffer type «5o», then type «-», then press «Esc».
+O:
+```
+
+-
+-
+-
+-
+-
+```
+R: Five new lines each containing «-» appear below the (empty) first line.
+
+# Fix typos while still inserting
+G: Delete backwards without leaving Insert mode.
+- In an empty buffer press «i» and type «hello wrold».
+- Press «Ctrl-W» (deletes the last word), type «world», press «Esc».
+- Press «o», type «oops», press «Ctrl-U», type «fixed», press «Esc».
+O:
+```
+hello world
+fixed
+```
+R: «Ctrl-W» erases one word back, «Ctrl-U» erases everything typed on the line, «Ctrl-H» (or Backspace) erases one character.
+
+# Complete a word you already typed [Vim]
+G: Let Vim finish long words for you.
+S:
+```
+configuration
+```
+- Press «o», type «conf», then press «Ctrl-N», then «Esc».
+O:
+```
+configuration
+configuration
+```
+R: «Ctrl-N» completes from words already in the buffer; «Ctrl-P» searches backwards instead.
+
+# Insert a literal Tab or control character
+G: Type a character that would otherwise act as a command.
+- Press «i», then «Ctrl-V», then press «Tab», then «Esc».
+- Type «:set list» and press «Enter».
+R: A real Tab character is inserted, shown as «^I» while «list» is on. «Ctrl-V» means "take the next key literally". Turn it off with «:set nolist».
+
+# Type an accented character [Vim]
+G: Use a digraph to enter characters not on your keyboard.
+- Press «i», type «caf», then press «Ctrl-K», then «e», then «'» (apostrophe), then «Esc».
+O:
+```
+café
+```
+R: «Ctrl-K e '» is the digraph for «é». Type «:digraphs» to see the whole table.
+
+# Resume inserting where you stopped [Vim]
+G: Jump back to the last insert position.
+- On a line, press «A» and type « one», press «Esc».
+- Move far away (press «gg» or «G»).
+- Press «gi», type « two», press «Esc».
+R: «gi» returns the cursor to where Insert mode was last left and starts inserting there, so the line ends «one two».
+
+== Deleting
+> «x» deletes a character, «dd» deletes a line, «D» deletes to the end of the line. Deleted text is saved, so you can put it back with «p».
+> Practice line used below:
+```
+The quick brown fox
+```
+
+# Delete one character with x
+G: Remove the character under the cursor.
+- Put the cursor on «T» and press «x».
+O:
+```
+he quick brown fox
+```
+
+# Delete several characters with a count
+G: Delete three characters in one command.
+- Start from the original line, cursor on «T».
+- Type «3x».
+O:
+```
+ quick brown fox
+```
+
+# Delete the character before the cursor with X
+G: Use the backspace-like delete.
+S:
+```
+abcd
+```
+- Press «$» to go to «d», then press «X».
+O:
+```
+abd
+```
+R: «X» deleted the «c» before the cursor; the cursor stays on «d».
+
+# Delete a whole line with dd
+G: Remove a line.
+- Open motion.txt and go to line 2.
+- Press «dd».
+O:
+```
+The quick brown fox
+Pack my box with
+five dozen liquor jugs.
+```
+
+# Delete several lines with a count
+G: Remove three lines at once.
+- Open motion.txt, cursor on line 1.
+- Type «3dd».
+O:
+```
+five dozen liquor jugs.
+```
+
+# Delete to the end of the line with D
+G: Cut off the rest of a line.
+- On «The quick brown fox», put the cursor on «b» of «brown» (type «10l» from the start).
+- Press «D».
+O:
+```
+The quick
+```
+R: Everything from the cursor to the end is gone; a trailing space remains and the cursor is on it. «d$» does the same thing.
+
+# Delete to the start of the line with d0
+G: Delete backwards to column 1.
+- On «The quick brown fox», put the cursor on «b» of «brown».
+- Type «d0».
+O:
+```
+brown fox
+```
+
+# Delete to the end of the file with dG
+G: Remove the current line and everything below.
+- Open motion.txt, go to line 2 («2G»).
+- Type «dG».
+O:
+```
+The quick brown fox
+```
+R: «dgg» is the opposite: deletes from the current line up to line 1 (Vim; classic vi: «d1G»).
+
+# Delete lines with an ex command
+G: Delete by line number without moving there.
+- Open motion.txt.
+- Type «:2,3d» and press «Enter».
+O:
+```
+The quick brown fox
+five dozen liquor jugs.
+```
+
+# Put back what you deleted
+G: See that delete is really "cut".
+- Open motion.txt, on line 1 press «dd».
+- Press «p».
+O:
+```
+jumps over the lazy dog.
+The quick brown fox
+Pack my box with
+five dozen liquor jugs.
+```
+R: «p» puts the deleted line below the current line. You just swapped lines 1 and 2.
+
+== Undo, redo and repeat
+> «u» undoes, «Ctrl-R» redoes (Vim), «.» repeats the last change. Together they make mistakes cheap.
+
+# Undo a deletion
+G: Take back the last change.
+- Open motion.txt, press «dd» on line 1.
+- Press «u».
+R: Line 1 «The quick brown fox» is back.
+
+# Undo several times [Vim]
+G: Walk back through more than one change.
+- Open motion.txt, press «dd» three times.
+- Press «u» three times.
+R: All three lines come back, one per «u». In classic vi «u» only undoes the last change, and a second «u» undoes the undo.
+
+# Redo with Ctrl-R [Vim]
+G: Re-apply a change you undid.
+- Press «dd», then «u», then «Ctrl-R».
+R: The line is deleted again. In classic vi use «u» twice instead.
+
+# Undo all changes on one line with U
+G: Restore a line you have mangled.
+S:
+```
+hello
+```
+- Put the cursor on «h» and press «x» three times (line is now «lo»).
+- Press «U».
+O:
+```
+hello
+```
+R: «U» reverts every change made to the line since you moved onto it.
+
+# Repeat a delete with the dot command
+G: Use «.» to repeat the last change.
+S:
+```
+apple
+banana
+cherry
+```
+- On line 1 press «dd», then press «.».
+O:
+```
+cherry
+```
+
+# Repeat an append with dot
+G: Apply the same edit to several lines.
+S:
+```
+let a = 1
+let b = 2
+let c = 3
+```
+- On line 1 press «A», type «;», press «Esc».
+- Press «j» then «.», then «j» then «.».
+O:
+```
+let a = 1;
+let b = 2;
+let c = 3;
+```
+
+# See how much one undo removes
+G: Understand that one insert session is one undo step.
+- On an empty line press «i», type «one two three», press «Esc».
+- Press «u».
+R: The whole phrase disappears at once. Leaving and re-entering Insert mode between words would give smaller undo steps.
+
+# Revert to the saved file
+G: Throw away every unsaved change but stay in the editor.
+- Open three.txt, delete all lines with «dG».
+- Type «:e!» and press «Enter».
+R: The buffer is reloaded from disk: «line one», «line two», «line three» are back.
+
+# Travel back in time [Vim]
+G: Undo by time instead of by step.
+- Make a few edits over a minute or so.
+- Type «:earlier 30s» and press «Enter», then «:later 30s».
+R: The buffer jumps to how it looked 30 seconds ago, then forward again. «:earlier 1f» goes back to the last time the file was written.
+
+== Saving and files
+> «:w» writes, «:q» quits, and they combine. You can also write to other files, write only some lines, and read files in.
+
+# Save without quitting
+G: Write the buffer to disk and keep editing.
+- Open «vi save.txt», press «i», type «version 1», press «Esc».
+- Type «:w» and press «Enter».
+R: The bottom line shows «"save.txt" [New] 1L, 10B written». The editor stays open.
+
+# Save and quit three ways
+G: Know «:wq», «:x» and «ZZ».
+- Change the line to «version 2», then type «:wq» and press «Enter».
+- Reopen, change it to «version 3», type «:x» and press «Enter».
+- Reopen, change it to «version 4», press «ZZ».
+R: Each saves and quits. «:x» and «ZZ» only write if something changed, so the file's modification time is left alone when nothing did.
+
+# Save under another name
+G: Write a copy without renaming the buffer.
+- Open save.txt, type «:w copy.txt» and press «Enter».
+- Press «Ctrl-G».
+R: copy.txt now exists, but Ctrl-G shows you are still editing «save.txt».
+
+# Save as and switch to the new name [Vim]
+G: Rename the buffer as you write it.
+- Type «:saveas renamed.txt» and press «Enter».
+- Press «Ctrl-G».
+R: The file is written and the buffer is now «renamed.txt». In classic vi use «:w renamed.txt» then «:e renamed.txt».
+
+# Write only some lines
+G: Save a range of lines to a new file.
+- Open motion.txt, type «:2,3w part.txt» and press «Enter».
+- In the shell run «cat part.txt».
+O:
+```
+jumps over the lazy dog.
+Pack my box with
+```
+
+# Append lines to another file
+G: Add to a file instead of overwriting it.
+- In motion.txt type «:1w >> part.txt» and press «Enter».
+- In the shell run «cat part.txt».
+O:
+```
+jumps over the lazy dog.
+Pack my box with
+The quick brown fox
+```
+
+# Read another file into the buffer
+G: Insert a file's contents below the cursor.
+- Open «vi combined.txt».
+- Type «:r three.txt» and press «Enter».
+O:
+```
+
+line one
+line two
+line three
+```
+R: The text goes below the current (empty) line 1. Use «:0r three.txt» to read it above line 1 instead.
+
+# Edit a different file
+G: Switch files without quitting.
+- In combined.txt (with unsaved changes) type «:e motion.txt» and press «Enter».
+- Type «:w», then «:e motion.txt».
+R: The first «:e» is refused (E37) because of unsaved changes; after «:w» it opens motion.txt. «:e! file» switches and discards changes.
+
+# Write and quit all files at once [Vim]
+G: Handle several open files with one command.
+- Run «vim three.txt motion.txt» and make a change in each (use «:n» to move to the next file).
+- Type «:wqa» and press «Enter».
+R: Every modified file is written and Vim exits. «:wa» writes all, «:qa» quits all, «:qa!» quits all without saving.
+
+== Small changes
+> Replace a character with «r», overtype with «R», change text with «c», join lines with «J», flip case with «~».
+
+# Replace one character with r
+G: Fix a single wrong letter without entering Insert mode.
+S:
+```
+cat
+```
+- Cursor on «c», type «rb».
+O:
+```
+bat
+```
+
+# Replace several characters with a count
+G: Overwrite three characters with the same letter.
+S:
+```
+abcdef
+```
+- Cursor on «a», type «3rx».
+O:
+```
+xxxdef
+```
+
+# Overtype a date with R
+G: Replace text character by character.
+S:
+```
+2025-01-01
+```
+- Cursor on the first «2», press «R», type «2026», press «Esc».
+O:
+```
+2026-01-01
+```
+
+# Change a word with cw
+G: Delete a word and start typing in its place.
+S:
+```
+The slow fox
+```
+- Put the cursor on «s» of «slow» («4l» from the start).
+- Type «cw», then «quick», then press «Esc».
+O:
+```
+The quick fox
+```
+R: «cw» changes to the end of the word and leaves the following space alone.
+
+# Change the whole line with cc
+G: Rewrite a line but keep its indentation.
+S:
+```
+    old line here
+```
+- Type «cc», then «new line», then press «Esc».
+O:
+```
+    new line
+```
+R: Vim keeps the indent when 'autoindent' is on (on in most defaults); otherwise the line starts at column 1. «S» is the same as «cc».
+
+# Change to the end of the line with C
+G: Rewrite the tail of a line.
+S:
+```
+color: red;
+```
+- Put the cursor on «r» of «red» (type «7l»).
+- Press «C», type «blue;», press «Esc».
+O:
+```
+color: blue;
+```
+
+# Substitute characters with s
+G: Replace a few characters with new text.
+S:
+```
+I hate vi
+```
+- Put the cursor on «h» («2l» from the start).
+- Type «4s», then «love», then press «Esc».
+O:
+```
+I love vi
+```
+R: «4s» deleted the four characters «hate» and entered Insert mode.
+
+# Toggle case with ~
+G: Flip upper and lower case.
+S:
+```
+hello
+```
+- Cursor on «h», type «5~».
+O:
+```
+HELLO
+```
+R: «~» flips one character and moves right; a count flips several.
+
+# Join lines with J
+G: Merge the next line onto this one.
+S:
+```
+Hello
+world
+```
+- Cursor on line 1, press «J».
+O:
+```
+Hello world
+```
+R: «J» inserts one space between the joined lines and removes the next line's leading spaces. «3J» joins three lines.
+
+# Join without adding a space [Vim]
+G: Glue two lines together exactly.
+S:
+```
+foo
+bar
+```
+- On line 1 type «gJ».
+O:
+```
+foobar
+```
+
+# Swap two characters with xp
+G: Fix a transposed typo.
+S:
+```
+teh
+```
+- Put the cursor on «e», type «xp».
+O:
+```
+the
+```
+R: «x» cut the «e», «p» put it after the «h».
+
+# Swap two lines with ddp
+G: Move a line down by one.
+S:
+```
+second
+first
+```
+- On line 1 type «ddp».
+O:
+```
+first
+second
+```
+
+== Beginner review
+> Short challenges that combine everything so far. Any keystrokes that give the expected result are correct; a suggested route is given.
+
+# Fix the typos
+G: Clean up a sentence using only the commands you know.
+S:
+```
+Teh quikc brown fox jumpd over teh lazy dgo.
+```
+- On «e» of «Teh» type «xp».
+- Move to «k» of «quikc» and type «xp».
+- Move to «d» of «jumpd» and type «i», «e», «Esc».
+- Move to the «e» of the second «teh» and type «xp».
+- Move to «g» of «dgo» and type «xp».
+O:
+```
+The quick brown fox jumped over the lazy dog.
+```
+
+# Write a file from scratch
+G: Create, save, and check a small file.
+- Run «vi list.txt», press «i», type «milk», press «Enter», type «eggs», press «Enter», type «bread», press «Esc».
+- Type «:wq» and press «Enter», then run «cat list.txt».
+O:
+```
+milk
+eggs
+bread
+```
+
+# Delete every second line
+G: Combine «j» and «dd» in a rhythm.
+S:
+```
+keep 1
+drop
+keep 2
+drop
+keep 3
+drop
+```
+- On line 1 press «j», «dd», «j», «dd», «j», «dd».
+O:
+```
+keep 1
+keep 2
+keep 3
+```
+
+# Terminate statements with dot repeats
+G: Use «A» once and «.» for the rest.
+S:
+```
+x = 1
+y = 2
+z = 3
+w = 4
+```
+- On line 1 press «A», type «;», press «Esc».
+- Press «j.» three times.
+O:
+```
+x = 1;
+y = 2;
+z = 3;
+w = 4;
+```
+
+# Put lines in order
+G: Reorder lines with «dd», «p» and «P».
+S:
+```
+three
+one
+two
+```
+- On line 1 press «dd» (cursor now on «one»), press «j», press «p».
+O:
+```
+one
+two
+three
+```
+
+# Add a header and footer
+G: Use «O», «o», «gg» and «G» together.
+- Open three.txt.
+- Press «gg», «O», type «BEGIN», press «Esc».
+- Press «G», «o», type «END», press «Esc».
+O:
+```
+BEGIN
+line one
+line two
+line three
+END
+```
+
+# Recover from a mess
+G: Practise the escape hatch.
+- Open three.txt and make random changes: «dd», «x», «ihello», «Esc».
+- Undo them all with «u» (several times in Vim), or type «:e!».
+- Quit with «:q».
+R: The file on disk is unchanged. If «:q» complains, something is still modified: use «:q!».
+
+# Rewrite a line in place
+G: Choose between «cc», «C», «cw» and «R».
+S:
+```
+Status: FAILED (3 errors)
+```
+- Put the cursor on «F», type «cw», type «PASSED», press «Esc».
+- Move to «3» and type «r0».
+O:
+```
+Status: PASSED (0 errors)
+```

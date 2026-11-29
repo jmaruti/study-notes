@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily JavaScript lesson - #5: Classes in depth: private fields (#), static blocks, getters/setters, inheritance</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 48px; }
+  h1, h2, h3 { color: #0b3d6b; }
+  h1 { font-size: 1.6em; line-height: 1.3; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+  .card h2 { margin-top: 0; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  :not(pre) > code { background: #f3f5f7; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d8dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  .label { font-weight: 600; margin-bottom: 4px; }
+  .gap { height: 360px; text-align: center; color: #8b949e; padding-top: 150px; box-sizing: border-box; }
+  .meta { color: #57606a; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20JavaScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily JavaScript lesson</a></p>
+<h1>Claude: Daily JavaScript lesson - #5: Classes in depth: private fields (#), static blocks, getters/setters, inheritance</h1>
+<p class="meta">2026-11-29 · Verified on Node.js v22.15.0 (everything here is ES2022, so Node 16.11+)</p>
+
+<div class="card">
+<h2>Goal</h2>
+<p>By the end you can build a class that really hides its state with <code>#</code> fields, sets itself up with a static block, exposes controlled access through accessors, and extends cleanly with <code>super</code>.</p>
+</div>
+
+<div class="card">
+<h2>Explanation</h2>
+<p><code>#field</code> is real privacy enforced by the engine, not a naming convention like <code>_field</code>. It is not a property at all: it does not show up in <code>Object.keys</code>, <code>JSON.stringify</code>, spread or <code>Reflect.ownKeys</code>, and reading it from outside the class body is a syntax error. Private names are scoped to the class body, so a subclass cannot see its parent's <code>#token</code> either. It has to go through the parent's methods or accessors.</p>
+<p>A <code>static { }</code> block runs once, when the class is defined, and it can reach private statics. That makes it the right place for registries or lookup tables that are expensive to build. Getters and setters live on the prototype, so you can validate or compute values behind what looks like a plain property. In a derived class, <code>super()</code> must run before you touch <code>this</code>, and <code>#x in obj</code> gives you a brand check that never throws.</p>
+<table>
+<tr><th>Feature</th><th>Where it lives</th></tr>
+<tr><td><code>#field</code>, <code>#method()</code></td><td>Per instance, in an engine slot (not a property)</td></tr>
+<tr><td><code>field = 1</code> (public)</td><td>Own property of each instance, set after <code>super()</code> returns</td></tr>
+<tr><td><code>get x()</code> / <code>set x(v)</code></td><td><code>Class.prototype</code>, shared by all instances</td></tr>
+<tr><td><code>static #x</code>, <code>static { }</code></td><td>The class (constructor) itself</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>Example</h2>
+<p>Save as <code>example.mjs</code> (ES modules are strict) and run <code>node example.mjs</code>.</p>
+<pre><code>class Integration {
+  static #registry = new Map();             // private static field
+  static {                                  // static block: runs once at class definition
+    Integration.#registry.set('default', 'https://api.example.com');
+  }
+  #token;                                   // private instance field: truly hidden
+  #calls = 0;
+  constructor(token) { this.#token = token; }
+  get calls() { return this.#calls; }       // read-only accessor (no setter)
+  set token(v) {                            // validating setter
+    if (!v.startsWith('Bearer ')) throw new TypeError('bad token');
+    this.#token = v;
+  }
+  call(path) { this.#calls++; return `${Integration.#registry.get('default')}${path}`; }
+  static isIntegration(o) { return #token in o; }   // ergonomic brand check (ES2022)
+}
+class SalesforceIntegration extends Integration {
+  constructor(token) { super(token); }      // must call super() before touching `this`
+  call(path) { return super.call(`/services/data/v62.0${path}`); }
+}
+
+const sf = new SalesforceIntegration('Bearer abc');
+console.log(sf.call('/sobjects'));
+console.log(sf.calls, Object.keys(sf), JSON.stringify(sf));
+console.log(Integration.isIntegration(sf), Integration.isIntegration({ token: 'x' }));
+try { sf.token = 'abc'; } catch (e) { console.log(e.name, e.message); }
+try { sf.calls = 99; } catch (e) { console.log(e.name); }   // getter-only: throws in strict code</code></pre>
+<p class="label">Expected output</p>
+<pre><code>https://api.example.com/services/data/v62.0/sobjects
+1 [] {}
+true false
+TypeError bad token
+TypeError</code></pre>
+<p class="meta">Line 2 is the point: the instance has no own enumerable properties, so <code>JSON.stringify</code> prints <code>{}</code> and the token can never leak into a log line. Writing to a getter-only property is silently ignored in sloppy scripts but throws in modules and class bodies.</p>
+</div>
+
+<div class="card">
+<h2>Exercise</h2>
+<p>Write <code>class SecretStore</code> with:</p>
+<ul>
+<li>a private <code>#secrets</code> Map, with <code>set(key, value)</code> (chainable) and <code>get(key)</code></li>
+<li>a <code>size</code> getter</li>
+<li>a private static instance counter, exposed through a static getter <code>SecretStore.instances</code></li>
+<li>a <code>toJSON()</code> that returns every key with the value masked as <code>"***"</code></li>
+</ul>
+<p>Test it with:</p>
+<pre><code>const a = new SecretStore().set('SF_CLIENT_ID', 'abc').set('SF_SECRET', 'xyz');
+new SecretStore();
+console.log(a.get('SF_SECRET'), a.size, SecretStore.instances);
+console.log(JSON.stringify(a));
+console.log(a.secrets, Object.keys(a));</code></pre>
+<p><strong>Expected outcome:</strong></p>
+<pre><code>xyz 2 2
+{"SF_CLIENT_ID":"***","SF_SECRET":"***"}
+undefined []</code></pre>
+</div>
+
+<div class="card">
+<h2>Watch out</h2>
+<p><strong>Private fields and Proxies don't mix.</strong> A private field lookup checks the actual object, and a Proxy is a different object. So when a method or getter runs with <code>this</code> set to a Proxy wrapping your instance, <code>this.#n</code> throws <code>TypeError: Cannot read private member #n from an object whose class did not declare it</code>. This matters in LWC, where values passed down through <code>@api</code> and values held in reactive state are wrapped in read-only or reactive proxies. If you pass a class instance with <code>#</code> fields into a child component, its getters can blow up there even though they work fine in a Node unit test. For data that crosses a component boundary, prefer plain objects. Keep <code>#</code> classes for services and utilities that stay inside one module, and the same goes for Lambda code that hands instances to proxy-based libraries such as mocking or ORM layers.</p>
+</div>
+
+<div class="card">
+<h2>Tomorrow</h2>
+<p>#6: Equality and coercion: <code>==</code> vs <code>===</code>, <code>Object.is</code>, and truthy/falsy traps.</p>
+</div>
+
+<div class="gap">· · · scroll down for the solution · · ·</div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>class SecretStore {
+  static #instances = 0;
+  static get instances() { return SecretStore.#instances; }
+  #secrets = new Map();
+  constructor() { SecretStore.#instances++; }
+  set(key, value) { this.#secrets.set(key, value); return this; }  // chainable
+  get(key) { return this.#secrets.get(key); }
+  get size() { return this.#secrets.size; }
+  toJSON() { return Object.fromEntries([...this.#secrets.keys()].map(k =&gt; [k, '***'])); }
+}
+const a = new SecretStore().set('SF_CLIENT_ID', 'abc').set('SF_SECRET', 'xyz');
+new SecretStore();
+console.log(a.get('SF_SECRET'), a.size, SecretStore.instances); // xyz 2 2
+console.log(JSON.stringify(a));       // {"SF_CLIENT_ID":"***","SF_SECRET":"***"}
+console.log(a.secrets, Object.keys(a)); // undefined []</code></pre>
+<p>Use <code>SecretStore.#instances</code> rather than <code>this.#instances</code> in static code. If someone subclasses <code>SecretStore</code> and calls the getter on the subclass, <code>this</code> is the subclass, which does not have the private static, and you get a TypeError. <code>JSON.stringify</code> calls <code>toJSON()</code> automatically, so a store that gets logged by accident shows only its masked keys.</p>
+</div>
+</div>
+</body>
+</html>

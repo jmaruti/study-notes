@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily TypeScript lesson - #1: tsconfig essentials: strict mode, target/module, noUncheckedIndexedAccess</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+  .gap { height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20TypeScript%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily TypeScript lesson</a></p>
+<div class="card">
+<h1>Lesson #1: tsconfig essentials: strict mode, target/module, noUncheckedIndexedAccess</h1>
+
+<h2>Goal</h2>
+<p>By the end you can write a tsconfig.json for a Node/Lambda project that catches real bugs, and explain what each key flag buys you.</p>
+
+<h2>Explanation</h2>
+<p><code>tsconfig.json</code> decides how much TypeScript actually protects you; the same code can be "fine" or full of errors depending on its flags.</p>
+<p><code>"strict": true</code> is an umbrella that turns on <code>strictNullChecks</code>, <code>noImplicitAny</code>, <code>strictFunctionTypes</code> and friends. Without it, null/undefined silently fit into every type, which is the source of most "Cannot read properties of undefined" crashes.</p>
+<p><code>"target"</code> sets which JavaScript syntax is emitted (ES2022 is a good fit for Node 18+/Lambda runtimes), while <code>"module"</code> + <code>"moduleResolution"</code> set how imports are resolved. <code>"NodeNext"</code> makes TS follow Node's real ESM/CommonJS rules, driven by <code>"type"</code> in package.json.</p>
+<p><code>"noUncheckedIndexedAccess"</code> is not part of strict, but it should be: it makes <code>obj[key]</code> and <code>arr[i]</code> return <code>T | undefined</code>, because a lookup can miss.</p>
+<p><code>"exactOptionalPropertyTypes"</code> (also opt-in) stops you from explicitly assigning undefined to an optional property, which matters when "missing" and "set to undefined" mean different things in an API payload.</p>
+
+<h2>A solid baseline tsconfig.json</h2>
+<pre><code>{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}</code></pre>
+
+<h2>Example (compiles with the config above)</h2>
+<pre><code>interface Opportunity {
+  id: string;
+  amount: number;
+  closeDate?: string; // optional: may be undefined under strict
+}
+
+const byStage: Record&lt;string, Opportunity[]&gt; = {
+  Prospecting: [{ id: "006A", amount: 5000 }],
+};
+
+export function firstAmount(stage: string): number {
+  const opps = byStage[stage]; // type: Opportunity[] | undefined (index check on)
+  const first = opps?.[0];     // array index is also T | undefined
+  return first?.amount ?? 0;   // must handle the missing case explicitly
+}
+
+export function closeYear(opp: Opportunity): number | null {
+  // strictNullChecks: opp.closeDate.slice(...) would be a compile error here
+  return opp.closeDate ? Number(opp.closeDate.slice(0, 4)) : null;
+}</code></pre>
+<p>Without <code>noUncheckedIndexedAccess</code>, <code>byStage["ClosedWon"][0].amount</code> compiles fine and throws at runtime. With it, TS forces you to deal with the miss.</p>
+
+<h2>Exercise (5-10 minutes)</h2>
+<p>In a scratch folder, create <code>broken.ts</code>:</p>
+<pre><code>const headers: Record&lt;string, string&gt; = { "x-request-id": "abc-123" };
+export function requestId(): string {
+  const id = headers["x-request-id"];
+  return id.toUpperCase();
+}</code></pre>
+<ol>
+<li>Compile with <code>npx tsc --strict --noEmit broken.ts</code> → it passes.</li>
+<li>Compile again adding <code>--noUncheckedIndexedAccess</code> → you should see: <code>error TS18048: 'id' is possibly 'undefined'.</code></li>
+<li>Fix <code>requestId</code> so it compiles with the flag on, throwing a clear error if the header is missing (think of a Lambda reading API Gateway headers).</li>
+</ol>
+<p>Expected outcome: zero errors with both flags on, and the return type is still <code>string</code>.</p>
+
+<h2>Watch out</h2>
+<p>Running tsc with file names on the command line (<code>npx tsc broken.ts</code>) ignores your tsconfig.json entirely, so your carefully chosen flags silently don't apply. Run plain <code>npx tsc</code> (or <code>tsc -p .</code>) to use the config; newer compilers even refuse with error TS5112 when both are present (add <code>--ignoreConfig</code> for scratch runs like the exercise).</p>
+
+<h2>Tomorrow</h2>
+<p>#2: Type annotations vs inference - when to annotate and when to let TypeScript infer.</p>
+</div>
+
+<div class="gap"></div>
+
+<div class="card">
+<h2>Solution</h2>
+<pre><code>const headers: Record&lt;string, string&gt; = { "x-request-id": "abc-123" };
+
+export function requestId(): string {
+  const id = headers["x-request-id"]; // string | undefined
+  if (id === undefined) throw new Error("missing x-request-id header");
+  return id.toUpperCase(); // id narrowed to string
+}</code></pre>
+<p>The undefined check narrows <code>id</code> from <code>string | undefined</code> to <code>string</code>, so the return type holds. (Returning <code>id ?? "unknown"</code> also compiles, but hides a missing header; throwing is usually what you want at a boundary.)</p>
+</div>
+</div>
+</body>
+</html>

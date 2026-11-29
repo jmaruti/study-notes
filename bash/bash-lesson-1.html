@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude: Daily bash scripting lesson - #1: Hello world, shebang, making a script executable, running it</title>
+<style>
+  body { background: #fafaf7; color: #1f2328; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 0 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 0 64px; }
+  .card { background: #ffffff; border: 1px solid #d8dee4; border-radius: 8px; padding: 20px 24px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; color: #0b3d6b; }
+  h2 { font-size: 1.1rem; margin: 22px 0 6px; color: #0b3d6b; }
+  pre { background: #f3f5f7; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: #f3f5f7; padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- MASTER LINK --><p style="margin:0 0 12px;font-size:0.9rem;"><a href="Master%20-%20Daily%20bash%20scripting%20lesson.html" style="color:#0a5bb5;">&larr; Master - Daily bash scripting lesson</a></p>
+<div class="card">
+<h1>Lesson #1: Hello world, shebang, making a script executable, running it</h1>
+
+<h2>Goal</h2>
+<p>By the end you can write a tiny bash script, make it executable, and run it from your terminal.</p>
+
+<h2>Explanation</h2>
+<p>A bash script is just a plain text file full of commands you could otherwise type one by one. The very first line, called the <em>shebang</em> (<code>#!</code>), tells your computer which program should run the file; <code>#!/usr/bin/env bash</code> means "find bash and use it." A new file is not allowed to run as a program until you give it "execute" permission with <code>chmod +x</code>. After that, you run it by typing <code>./</code> followed by its name. The <code>./</code> means "the file in this folder," because your shell does not look in the current folder by default.</p>
+
+<h2>Example</h2>
+<p>Save this as <code>hello.sh</code>:</p>
+<pre><code>#!/usr/bin/env bash
+# hello.sh - my first bash script
+
+echo "Hello, world!"                                  # print a fixed message
+echo "Today is $(date +%A)."                          # $( ) runs a command and inserts its output
+echo "You are running bash version $BASH_VERSION"    # a built-in variable bash sets for you</code></pre>
+<p>Then, in the same folder:</p>
+<pre><code>chmod +x hello.sh    # give the file permission to run
+./hello.sh           # run it</code></pre>
+<p>Output (example):</p>
+<pre><code>Hello, world!
+Today is Tuesday.
+You are running bash version 3.2.57(1)-release</code></pre>
+<p>Syntax to remember: <code>chmod +x <em>filename</em></code>, then <code>./<em>filename</em></code></p>
+
+<h2>Try it</h2>
+<p>Add a fourth line that prints <code>My home folder is</code> followed by <code>$HOME</code>. Save, then run <code>./hello.sh</code> again (no need to <code>chmod</code> a second time — the permission sticks).</p>
+
+<h2>Watch out</h2>
+<p>macOS ships an old bash (3.2, from 2007), and since macOS Catalina your Terminal's default shell is <strong>zsh</strong>, not bash. That's fine: the shebang line makes your script run in bash no matter which shell you typed it in. If you see <code>Permission denied</code>, you forgot <code>chmod +x</code>; if you see <code>command not found</code>, you probably typed <code>hello.sh</code> without the <code>./</code>.</p>
+
+<h2>Tomorrow</h2>
+<p>Variables, quoting, and command substitution — storing values and why <code>"double quotes"</code> matter.</p>
+</div>
+</div>
+</body>
+</html>
